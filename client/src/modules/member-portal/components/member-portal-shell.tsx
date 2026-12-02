@@ -149,10 +149,11 @@ export function MemberPortalShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <main className="min-w-0 flex-1 bg-white px-1 py-5 sm:px-2 lg:px-2 lg:py-8">
-          {pathname.startsWith("/portal") && pathname !== "/portal" && <nav aria-label={t("breadcrumbNavigation")} className="mb-5">
+          {pathname.startsWith("/portal") && <nav aria-label={t("breadcrumbNavigation")} className="mb-5">
             <ol className="flex flex-wrap items-center gap-2 text-sm text-[#5B665F]">
-              <li><Link href="/portal" className="rounded hover:text-[#075C32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]">{t("memberPortal")}</Link></li>
-              <li className="flex items-center gap-2" aria-current="page"><ChevronRight aria-hidden="true" size={15} /><span className="font-semibold text-[#075C32]">{t(currentDestination.label)}</span></li>
+              <li><Link href="/" className="rounded hover:text-[#075C32]">{t("home")}</Link></li>
+              <li className="flex items-center gap-2"><ChevronRight aria-hidden="true" size={15} /><Link href="/portal" className="rounded hover:text-[#075C32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]">{t("memberPortal")}</Link></li>
+              <li className="flex items-center gap-2" aria-current={pathname.startsWith("/portal/events/") ? undefined : "page"}><ChevronRight aria-hidden="true" size={15} />{pathname.startsWith("/portal/events/") ? <Link href="/portal/events" className="hover:text-[#075C32]">{t(currentDestination.label)}</Link> : <span className="font-semibold text-[#075C32]">{t(currentDestination.label)}</span>}</li>
               {pathname.startsWith("/portal/events/") && <li className="flex items-center gap-2" aria-current="page"><ChevronRight aria-hidden="true" size={15} /><span className="font-semibold text-[#075C32]">{t("memberEventDetails")}</span></li>}
             </ol>
           </nav>}

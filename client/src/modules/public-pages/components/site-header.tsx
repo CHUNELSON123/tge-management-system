@@ -3,13 +3,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, ChevronDown, Menu, UserRound, X } from "lucide-react";
 import { useLanguage } from "@/modules/i18n/language-provider";
 import { LanguageSwitcher } from "@/modules/i18n/language-switcher";
 import { authService } from "@/modules/auth/services/auth.service";
 import { memberDashboardService } from "@/modules/member-portal/services/member-dashboard.service";
 import { memberProfileService } from "@/modules/member-portal/services/member-profile.service";
+import { mentorPortalService } from "@/modules/mentor-portal/services/mentor-portal.service";
 import { AdminHeaderControls } from "@/modules/admin-portal/components/admin-header-controls";
 import { SiteLogo } from "./site-logo";
 import { useUnreadNotifications } from "@/modules/member-portal/hooks/use-unread-notifications";
@@ -27,6 +28,7 @@ const navigation = [
 interface MemberHeaderInfo {
   displayName: string | null;
   unreadNotifications: number | null;
+  email: string;
 }
 
 interface AdminHeaderInfo {
@@ -37,40 +39,50 @@ interface AdminHeaderInfo {
 
 export function SiteHeader() {
   const unreadNotifications = useUnreadNotifications();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [memberInfo, setMemberInfo] = useState<MemberHeaderInfo | null>(null);
   const [adminInfo, setAdminInfo] = useState<AdminHeaderInfo | null>(null);
-  const [mentorName, setMentorName] = useState<string | null>(null);
+  const [mentorInfo, setMentorInfo] = useState<AdminHeaderInfo | null>(null);
   const [memberPhotoUrl, setMemberPhotoUrl] = useState<string | null>(null);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const mentorName = mentorInfo?.displayName ?? null;
   const isMember = memberInfo !== null;
   const isAdmin = adminInfo !== null;
 
   useEffect(() => {
     const token = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken");
     if (!token) {
-      const timeout = window.setTimeout(() => { setMemberInfo(null); setAdminInfo(null); setMentorName(null); }, 0);
+      const timeout = window.setTimeout(() => { setMemberInfo(null); setAdminInfo(null); setMentorInfo(null); setMemberPhotoUrl(null); }, 0);
       return () => window.clearTimeout(timeout);
     }
 
     const controller = new AbortController();
+    let roleName = "";
+    let email = "";
     const refreshMemberInfo = () => {
+      if (roleName !== "Member") return;
       memberDashboardService.getDashboard(token, controller.signal)
-        .then((dashboard) => setMemberInfo({
+        .then((dashboard) => { if (!controller.signal.aborted) setMemberInfo({
           displayName: dashboard.profile.displayName,
           unreadNotifications: dashboard.unreadNotifications,
-        }))
-        .catch(() => setMemberInfo(null));
+          email,
+        }); })
+        .catch(() => { if (!controller.signal.aborted) setMemberInfo(null); });
       memberProfileService.getPhoto(token, controller.signal)
-        .then((photo) => setMemberPhotoUrl(photo ? URL.createObjectURL(photo) : null))
-        .catch(() => setMemberPhotoUrl(null));
+        .then((photo) => { if (!controller.signal.aborted) setMemberPhotoUrl(photo ? URL.createObjectURL(photo) : null); })
+        .catch(() => { if (!controller.signal.aborted) setMemberPhotoUrl(null); });
+    };
+    const refreshMentorPhoto = () => {
+      if (roleName !== "Mentor") return;
+      mentorPortalService.getPhoto().then((photo) => { if (!controller.signal.aborted) setMemberPhotoUrl(photo ? URL.createObjectURL(photo) : null); }).catch(() => { if (!controller.signal.aborted) setMemberPhotoUrl(null); });
     };
     authService.getSession(token).then(({ data }) => {
       if (controller.signal.aborted) return;
-      setMentorName(data.roleName === "Mentor" ? data.displayName : null);
+      roleName = data.roleName;
+      email = data.email;
+      setMentorInfo(data.roleName === "Mentor" ? { displayName: data.displayName, email: data.email, roleName: data.roleName } : null);
       if (data.roleName === "System Administrator" || data.roleName === "Organisation Administrator") {
         setAdminInfo({ displayName: data.displayName, email: data.email, roleName: data.roleName });
         setMemberInfo(null);
@@ -81,14 +93,17 @@ export function SiteHeader() {
       } else {
         setAdminInfo(null);
         setMemberInfo(null);
+        if (data.roleName === "Mentor") refreshMentorPhoto();
       }
     }).catch(() => {
-      if (!controller.signal.aborted) { setAdminInfo(null); setMemberInfo(null); setMentorName(null); }
+      if (!controller.signal.aborted) { setAdminInfo(null); setMemberInfo(null); setMentorInfo(null); setMemberPhotoUrl(null); }
     });
     window.addEventListener("tge:member-profile-updated", refreshMemberInfo);
+    window.addEventListener("tge:mentor-profile-updated", refreshMentorPhoto);
     return () => {
       controller.abort();
       window.removeEventListener("tge:member-profile-updated", refreshMemberInfo);
+      window.removeEventListener("tge:mentor-profile-updated", refreshMentorPhoto);
     };
   }, [pathname]);
 
@@ -105,7 +120,7 @@ export function SiteHeader() {
       }
     }
     function closeAccountMenuOnOutsideClick(event: PointerEvent) {
-      if (event.target instanceof Node && !accountMenuRef.current?.contains(event.target)) {
+      if (event.target instanceof Element && !event.target.closest("[data-portal-account]")) {
         setAccountMenuOpen(false);
       }
     }
@@ -129,14 +144,14 @@ export function SiteHeader() {
     }`;
   }
 
-  function memberAccountControl(compact = false) {
+  function memberAccountControl(compact = false, mentor = false) {
     const unreadCount = unreadNotifications;
-    const displayName = memberInfo?.displayName || t("memberRole");
+    const displayName = mentor ? mentorInfo?.displayName || t("mentorPortal") : memberInfo?.displayName || t("memberRole");
 
     return (
       <div className={`flex items-center ${compact ? "gap-0" : "gap-3"}`}>
         <Link
-          href="/portal/notifications"
+          href={mentor ? "/mentor/notifications" : "/portal/notifications"}
           aria-label={t("memberNotifications")}
           className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#111B16] hover:bg-[#F2F6F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A] focus-visible:ring-offset-2"
         >
@@ -144,7 +159,7 @@ export function SiteHeader() {
           {unreadCount > 0 && <span className="absolute right-0 top-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#087B49] px-1 text-[10px] font-bold leading-none text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>}
         </Link>
 
-        <div className="relative" ref={accountMenuRef}>
+        <div className="relative" data-portal-account>
           <button
             type="button"
             aria-label={`${t("memberAccount")}: ${displayName}`}
@@ -153,18 +168,20 @@ export function SiteHeader() {
             onClick={() => setAccountMenuOpen((open) => !open)}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1.5 py-1 text-left hover:bg-[#F2F6F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A] focus-visible:ring-offset-2"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#EAF3ED] text-[#075C32]" aria-hidden="true">
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#EAF3ED] text-[#075C32]" aria-hidden="true">
               {memberPhotoUrl ? <Image unoptimized src={memberPhotoUrl} alt="" width={40} height={40} className="h-full w-full rounded-full object-cover" /> : <UserRound size={20} />}
             </span>
             {!compact && <span className="hidden max-w-28 text-xs font-semibold leading-4 text-[#17211B] xl:block">{displayName}</span>}
             <ChevronDown aria-hidden="true" size={15} className="hidden text-[#52645A] sm:block" />
           </button>
           {accountMenuOpen && (
-            <div role="menu" aria-label={t("memberAccount")} className="absolute right-0 top-full z-[70] mt-2 min-w-48 rounded-lg border border-[#E0E8E3] bg-white p-2 shadow-lg">
-              <p className="px-3 py-2 text-sm font-semibold text-[#17211B]">{displayName}</p>
-              <p className="px-3 pb-2 text-xs text-[#5B665F]">{t("memberRole")}</p>
+            <div role="menu" aria-label={t("memberAccount")} className="absolute right-0 top-full z-[70] mt-2 w-52 rounded-lg border border-[#E0E8E3] bg-white p-2 shadow-lg">
+              <p className="truncate px-3 py-2 text-sm font-semibold text-[#17211B]">{displayName}</p>
+              <p className="truncate px-3 pb-1 text-xs text-[#5B665F]">{mentor ? mentorInfo?.email : memberInfo?.email}</p>
+              <p className="px-3 pb-2 text-xs text-[#075C32]">{mentor ? t("mentorPortal") : t("memberRole")}</p>
+              <Link href={mentor ? "/mentor" : "/portal"} role="menuitem" onClick={() => setAccountMenuOpen(false)} className="flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-[#075C32] hover:bg-[#EFF6F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]">{mentor ? (locale === "fr" ? "Tableau de bord" : "Dashboard") : t("memberDashboard")}</Link>
               <Link
-                href="/portal/profile"
+                href={mentor ? "/mentor/profile" : "/portal/profile"}
                 role="menuitem"
                 onClick={() => setAccountMenuOpen(false)}
                 className="flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-[#075C32] hover:bg-[#EFF6F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]"
@@ -176,10 +193,6 @@ export function SiteHeader() {
         </div>
       </div>
     );
-  }
-
-  function mentorNotificationBell() {
-    return <Link href="/mentor/notifications" aria-label={t("memberNotifications")} className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#111B16] hover:bg-[#F2F6F4]"><Bell aria-hidden="true" size={22}/>{unreadNotifications > 0 && <span className="absolute right-0 top-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#087B49] px-1 text-[10px] font-bold text-white">{unreadNotifications > 9 ? "9+" : unreadNotifications}</span>}</Link>;
   }
 
   function adminAccountControl(compact = false) {
@@ -214,7 +227,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
-          {isMember ? memberAccountControl() : isAdmin ? adminAccountControl() : mentorName ? <>{mentorNotificationBell()}<Link href="/mentor/profile" className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-green-800"><UserRound size={20}/>{mentorName}</Link></> : (
+          {isMember ? memberAccountControl() : isAdmin ? adminAccountControl() : mentorName ? memberAccountControl(false, true) : (
             <Link href="/login" className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#006B3B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#075C32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A] focus-visible:ring-offset-2">
               <UserRound aria-hidden="true" size={16} />
               {t("login")}
@@ -228,7 +241,7 @@ export function SiteHeader() {
         ) : isAdmin ? (
           <div className="flex shrink-0 items-center lg:hidden">{adminAccountControl(true)}</div>
         ) : mentorName ? (
-          <div className="flex items-center lg:hidden">{mentorNotificationBell()}<Link href="/mentor/profile" aria-label="Mentor profile" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-green-50 text-green-800"><UserRound size={20}/></Link></div>
+          <div className="flex shrink-0 items-center lg:hidden">{memberAccountControl(true, true)}</div>
         ) : (
           <button
             type="button"
