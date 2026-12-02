@@ -74,3 +74,27 @@ test('a rejected session stays on login with an error instead of a redirect loop
     })), { local: null, session: null });
   } finally { await context.close(); }
 });
+
+test('an administrator can enter the dashboard from the public header without manually refreshing', async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(() => localStorage.setItem('tge.accessToken', 'browser-test-token'));
+    await page.route('**/api/auth/session', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ message: 'Session is valid.', data: { userId: 'browser-test-user', roleName: 'System Administrator', displayName: 'QA Admin', email: 'qa@example.org' } }),
+    }));
+    await page.route('**/api/admin/**', route => {
+      if (new URL(route.request().url()).pathname === '/api/admin/access') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Access loaded.', data: { userId: 'browser-test-user', roleName: 'System Administrator', permissions: ['reports.view'] } }) });
+      }
+      return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Unavailable in this test.' }) });
+    });
+    await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.getByRole('button', { name: /account.*QA Admin/i }).first().click();
+    await page.getByRole('menuitem', { name: /dashboard/i }).click();
+    await page.waitForURL(`${origin}/admin`);
+    await page.getByRole('navigation', { name: /admin navigation/i }).first().waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await page.getByText('Checking your session.').count(), 0);
+  } finally { await context.close(); }
+});

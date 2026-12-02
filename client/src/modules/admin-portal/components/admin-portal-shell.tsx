@@ -22,13 +22,13 @@ const adminLinks: Array<{ label: "memberNotifications" | "memberMessages" | "adm
   { label: "adminResources", href: "/admin/resources", permission: "resources.manage", icon: FolderOpen, implemented: true },
   { label: "adminEvents", href: "/admin/events", permission: "events.manage", icon: CalendarDays, implemented: true },
   { label: "adminMentorship", href: "/admin/mentorship", permission: "mentorship.manage", icon: Handshake, implemented: true },
+  { label: "memberMessages", href: "/admin/messages", permission: "reports.view", icon: MessageSquare, implemented: true },
+  { label: "memberNotifications", href: "/admin/notifications", permission: "reports.view", icon: Bell, implemented: true },
   { label: "adminBusinesses", href: "/admin/businesses", permission: "businesses.manage", icon: BriefcaseBusiness, implemented: true },
   { label: "adminWebsite", href: "/admin/website", permission: "website.manage", icon: FileText, implemented: true },
   { label: "adminReports", href: "/admin/reports", permission: "reports.view", icon: BarChart3, implemented: true },
   { label: "adminUsersRoles", href: "/admin/users-roles", permission: "users.manage", icon: UserRound, implemented: true },
   { label: "adminSettings", href: "/admin/settings", permission: "system.manage", icon: Settings, implemented: true },
-  { label: "memberMessages", href: "/admin/messages", permission: "reports.view", icon: MessageSquare, implemented: true },
-  { label: "memberNotifications", href: "/admin/notifications", permission: "reports.view", icon: Bell, implemented: true },
 ];
 
 const mobilePrimary = [
