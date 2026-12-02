@@ -4,6 +4,9 @@ export interface PublicNewsArticle {
   title: string;
   summary: string | null;
   content: string;
+  titleFr?: string | null;
+  summaryFr?: string | null;
+  contentFr?: string | null;
   publishedAt: string;
 }
 

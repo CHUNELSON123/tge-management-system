@@ -116,8 +116,8 @@ export default function Home() {
               ) : previewContent[title].length > 0 ? (
                 previewContent[title].map((item) => (
                   <Link key={`${item.href}-${item.title}`} href={item.href} className="rounded-md border border-[#E9EEEB] px-3 py-2 hover:border-[#A5CBB4] hover:bg-[#F7FBF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]">
-                    <span className="block text-sm font-semibold leading-5 text-[#26332C]">{item.title}</span>
-                    {item.summary && <span className="mt-1 line-clamp-2 block text-xs leading-4 text-[#5B6560]">{item.summary}</span>}
+                    <span className="block text-sm font-semibold leading-5 text-[#26332C]">{locale === "fr" ? item.titleFr || item.title : item.title}</span>
+                    {(item.summary || (locale === "fr" && item.summaryFr)) && <span className="mt-1 line-clamp-2 block text-xs leading-4 text-[#5B6560]">{locale === "fr" ? item.summaryFr || item.summary : item.summary}</span>}
                     {item.date && <time className="mt-1 block text-[11px] text-[#69736D]" dateTime={item.date}>{new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", { dateStyle: "medium" }).format(new Date(item.date))}</time>}
                   </Link>
                 ))

@@ -1,6 +1,6 @@
 import { prisma } from "../../../infrastructure/database/prisma-client.js";
 import type { PublicEntryKind, PublicWebsiteEntriesRepository } from "../application/get-public-website-entries.usecase.js";
-const select = { slug: true, title: true, summary: true, content: true, publishedAt: true } as const;
+const select = { slug: true, title: true, summary: true, content: true, titleFr: true, summaryFr: true, contentFr: true, publishedAt: true } as const;
 export class PrismaPublicWebsiteEntriesRepository implements PublicWebsiteEntriesRepository {
   constructor(private readonly database = prisma) {}
   async list(kind: PublicEntryKind, now: Date) {

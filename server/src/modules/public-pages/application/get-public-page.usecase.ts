@@ -3,6 +3,8 @@ export interface PublicPage {
   slug: string;
   title: string;
   content: string;
+  titleFr?: string | null;
+  contentFr?: string | null;
   publishedAt: string;
 }
 export interface PublicPageRepository { findPublishedPageBySlug(slug: string, now: Date): Promise<PublicPage | null> }

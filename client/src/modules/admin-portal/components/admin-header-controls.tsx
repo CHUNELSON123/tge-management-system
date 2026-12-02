@@ -3,7 +3,7 @@ import Image from "next/image";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronDown, UserRound } from "lucide-react";
 import { useLanguage } from "@/modules/i18n/language-provider";
 import { useAdminHeader } from "../hooks/use-admin-header";
@@ -18,6 +18,7 @@ interface AdminHeaderControlsProps {
 export function AdminHeaderControls({ displayName, email, roleName, compact = false }: AdminHeaderControlsProps) {
   const { t } = useLanguage();
   const router = useRouter();
+  const pathname = usePathname();
   const { notifications, unreadCount, photoUrl, loading, failed, markRead } = useAdminHeader(true);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -63,7 +64,9 @@ export function AdminHeaderControls({ displayName, email, roleName, compact = fa
       </button>
       {accountOpen && <div role="menu" aria-label={t("adminAccount")} className="absolute right-0 top-full z-[70] mt-2 min-w-52 rounded-lg border border-[#E0E8E3] bg-white p-2 shadow-lg">
         <p className="truncate px-3 py-2 text-sm font-semibold text-[#17211B]">{displayName}</p><p className="truncate px-3 pb-1 text-xs text-[#5B665F]">{email}</p><p className="px-3 pb-2 text-xs text-[#075C32]">{roleName}</p>
-        <Link href="/admin" role="menuitem" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-[#075C32] hover:bg-[#EFF6F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]">{t("adminDashboard")}</Link>
+        {pathname === "/admin" || pathname.startsWith("/admin/") ? <Link href="/admin" role="menuitem" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-[#075C32] hover:bg-[#EFF6F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]">{t("adminDashboard")}</Link> :
+          // A document navigation reinitializes the admin session when entering from a public page.
+          <a href="/admin" role="menuitem" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-[#075C32] hover:bg-[#EFF6F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]">{t("adminDashboard")}</a>}
       </div>}
     </div>
   </div>;

@@ -1,5 +1,5 @@
 export type PublicEntryKind = "blog" | "testimonial" | "faq";
-export interface PublicWebsiteEntry { slug: string; title: string; summary: string | null; content: string; publishedAt: string }
+export interface PublicWebsiteEntry { slug: string; title: string; summary: string | null; content: string; publishedAt: string; titleFr?: string | null; summaryFr?: string | null; contentFr?: string | null }
 export interface PublicWebsiteEntriesRepository {
   list(kind: PublicEntryKind, now: Date): Promise<PublicWebsiteEntry[]>;
   get(kind: PublicEntryKind, slug: string, now: Date): Promise<PublicWebsiteEntry | null>;

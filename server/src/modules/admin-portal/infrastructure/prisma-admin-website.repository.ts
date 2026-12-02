@@ -6,12 +6,12 @@ function displayName(user: { firstName: string; lastName: string } | null | unde
 function pageWhere(filter: WebsiteContentFilter) { const search = filter.search?.trim(); return { ...(filter.status ? { status: filter.status } : {}), ...(search ? { OR: [{ title: { contains: search, mode: "insensitive" as const } }, { slug: { contains: search, mode: "insensitive" as const } }] } : {}) }; }
 function newsWhere(filter: WebsiteContentFilter) { const search = filter.search?.trim(); return { ...(filter.status ? { status: filter.status } : {}), ...(search ? { OR: [{ title: { contains: search, mode: "insensitive" as const } }, { slug: { contains: search, mode: "insensitive" as const } }, { summary: { contains: search, mode: "insensitive" as const } }] } : {}) }; }
 type UserName = { firstName: string; lastName: string } | null;
-type PageRow = { id: string; slug: string; title: string; status: string; publishedAt: Date | null; createdAt: Date; updatedAt: Date; createdBy: UserName; updatedBy: UserName; content?: string };
-type NewsRow = { id: string; slug: string; title: string; summary: string | null; status: string; publishedAt: Date | null; createdAt: Date; updatedAt: Date; author: UserName; updatedBy: UserName; content?: string };
+type PageRow = { id: string; slug: string; title: string; status: string; publishedAt: Date | null; createdAt: Date; updatedAt: Date; createdBy: UserName; updatedBy: UserName; content?: string; titleFr?: string | null; contentFr?: string | null };
+type NewsRow = { id: string; slug: string; title: string; summary: string | null; status: string; publishedAt: Date | null; createdAt: Date; updatedAt: Date; author: UserName; updatedBy: UserName; content?: string; titleFr?: string | null; summaryFr?: string | null; contentFr?: string | null };
 function asPageRow(row: PageRow): WebsiteContentRow { return { id: row.id, type: "page", slug: row.slug, title: row.title, summary: null, status: row.status, publishedAt: row.publishedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), authorName: displayName(row.createdBy), updatedByName: row.updatedBy ? displayName(row.updatedBy) : null }; }
 function asNewsRow(row: NewsRow): WebsiteContentRow { return { id: row.id, type: "news", slug: row.slug, title: row.title, summary: row.summary, status: row.status, publishedAt: row.publishedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), authorName: displayName(row.author), updatedByName: row.updatedBy ? displayName(row.updatedBy) : null }; }
-function asPageDetail(row: PageRow & { content: string }): WebsiteContentDetail { return { ...asPageRow(row), content: row.content }; }
-function asNewsDetail(row: NewsRow & { content: string }): WebsiteContentDetail { return { ...asNewsRow(row), content: row.content }; }
+function asPageDetail(row: PageRow & { content: string }): WebsiteContentDetail { return { ...asPageRow(row), content: row.content, titleFr: row.titleFr, contentFr: row.contentFr }; }
+function asNewsDetail(row: NewsRow & { content: string }): WebsiteContentDetail { return { ...asNewsRow(row), content: row.content, titleFr: row.titleFr, summaryFr: row.summaryFr, contentFr: row.contentFr }; }
 type EntryRow = { id: string; kind: string; slug: string; title: string; summary: string | null; content?: string; status: string; publishedAt: Date | null; createdAt: Date; updatedAt: Date; createdBy: UserName; updatedBy: UserName };
 type MediaRow = { id: string; title: string; status: string; publishedAt: Date | null; createdAt: Date; updatedAt: Date; createdBy: UserName; updatedBy: UserName };
 function asEntryRow(row: EntryRow): WebsiteContentRow { return { id: row.id, type: row.kind as "blog" | "testimonial" | "faq", slug: row.slug, title: row.title, summary: row.summary, status: row.status, publishedAt: row.publishedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), authorName: displayName(row.createdBy), updatedByName: row.updatedBy ? displayName(row.updatedBy) : null }; }
@@ -46,9 +46,9 @@ export class PrismaAdminWebsiteRepository implements AdminWebsiteRepository {
     return { summary: { totalPages, totalNews, totalMedia, published: publishedPages + publishedNews + publishedEntries + publishedMedia, drafts: draftPages + draftNews + draftEntries + draftMedia, archived: archivedPages + archivedNews + archivedEntries + archivedMedia }, rows, total: pageCount + newsCount + entryCount + mediaCount, page: filter.page, pageSize: filter.pageSize };
   }
 
-  async getPage(id: string) { const row = await prisma.page.findUnique({ where: { id }, select: { ...pageSummarySelect, content: true } }); return row ? asPageDetail(row) : null; }
-  async getNews(id: string) { const row = await prisma.news.findUnique({ where: { id }, select: { ...newsSummarySelect, content: true } }); return row ? asNewsDetail(row) : null; }
-  async getEntry(type: "blog" | "testimonial" | "faq", id: string) { const row = await prisma.websiteEntry.findFirst({ where: { id, kind: type }, select: { ...entrySummarySelect, content: true } }); return row ? { ...asEntryRow(row), content: row.content } : null; }
+  async getPage(id: string) { const row = await prisma.page.findUnique({ where: { id }, select: { ...pageSummarySelect, content: true, titleFr: true, contentFr: true } }); return row ? asPageDetail(row) : null; }
+  async getNews(id: string) { const row = await prisma.news.findUnique({ where: { id }, select: { ...newsSummarySelect, content: true, titleFr: true, summaryFr: true, contentFr: true } }); return row ? asNewsDetail(row) : null; }
+  async getEntry(type: "blog" | "testimonial" | "faq", id: string) { const row = await prisma.websiteEntry.findFirst({ where: { id, kind: type }, select: { ...entrySummarySelect, content: true, titleFr: true, summaryFr: true, contentFr: true } }); return row ? { ...asEntryRow(row), content: row.content, titleFr: row.titleFr, summaryFr: row.summaryFr, contentFr: row.contentFr } : null; }
   async createEntry(type: "blog" | "testimonial" | "faq", input: WebsitePageInput & { summary?: string }, actorId: string) {
     const row = await prisma.$transaction(async tx => {
       const entry = await tx.websiteEntry.create({ data: { kind: type, ...input, status: "draft", createdByUserId: actorId, updatedByUserId: actorId }, select: { id: true } });
@@ -79,7 +79,7 @@ export class PrismaAdminWebsiteRepository implements AdminWebsiteRepository {
 
   async createPage(input: WebsitePageInput, actorId: string) {
     const created = await prisma.$transaction(async (tx) => {
-      const row = await tx.page.create({ data: { slug: input.slug, title: input.title, content: input.content, status: "draft", createdByUserId: actorId, updatedByUserId: actorId }, select: { id: true } });
+      const row = await tx.page.create({ data: { slug: input.slug, title: input.title, content: input.content, titleFr: input.titleFr, contentFr: input.contentFr, status: "draft", createdByUserId: actorId, updatedByUserId: actorId }, select: { id: true } });
       await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_PAGE_CREATED", entityType: "Page", entityId: row.id, details: { status: "draft", slug: input.slug } } });
       return row;
     });
@@ -89,7 +89,7 @@ export class PrismaAdminWebsiteRepository implements AdminWebsiteRepository {
   async updatePage(id: string, input: WebsitePageInput, actorId: string) {
     const current = await prisma.page.findUnique({ where: { id }, select: { status: true } }); if (!current) return null;
     await prisma.$transaction(async (tx) => {
-      const update = await tx.page.updateMany({ where: { id, status: current.status }, data: { slug: input.slug, title: input.title, content: input.content, updatedByUserId: actorId } });
+      const update = await tx.page.updateMany({ where: { id, status: current.status }, data: { slug: input.slug, title: input.title, content: input.content, titleFr: input.titleFr, contentFr: input.contentFr, updatedByUserId: actorId } });
       if (update.count !== 1) throw new Error("WEBSITE_CONTENT_CHANGED");
       await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_PAGE_UPDATED", entityType: "Page", entityId: id, details: { status: current.status, slug: input.slug } } });
     });
@@ -98,7 +98,7 @@ export class PrismaAdminWebsiteRepository implements AdminWebsiteRepository {
 
   async createNews(input: WebsiteNewsInput, actorId: string) {
     const created = await prisma.$transaction(async (tx) => {
-      const row = await tx.news.create({ data: { slug: input.slug, title: input.title, summary: input.summary, content: input.content, status: "draft", authorUserId: actorId, updatedByUserId: actorId }, select: { id: true } });
+      const row = await tx.news.create({ data: { slug: input.slug, title: input.title, summary: input.summary, content: input.content, titleFr: input.titleFr, summaryFr: input.summaryFr, contentFr: input.contentFr, status: "draft", authorUserId: actorId, updatedByUserId: actorId }, select: { id: true } });
       await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_NEWS_CREATED", entityType: "News", entityId: row.id, details: { status: "draft", slug: input.slug } } });
       return row;
     });
@@ -108,7 +108,7 @@ export class PrismaAdminWebsiteRepository implements AdminWebsiteRepository {
   async updateNews(id: string, input: WebsiteNewsInput, actorId: string) {
     const current = await prisma.news.findUnique({ where: { id }, select: { status: true } }); if (!current) return null;
     await prisma.$transaction(async (tx) => {
-      const update = await tx.news.updateMany({ where: { id, status: current.status }, data: { slug: input.slug, title: input.title, summary: input.summary, content: input.content, updatedByUserId: actorId } });
+      const update = await tx.news.updateMany({ where: { id, status: current.status }, data: { slug: input.slug, title: input.title, summary: input.summary, content: input.content, titleFr: input.titleFr, summaryFr: input.summaryFr, contentFr: input.contentFr, updatedByUserId: actorId } });
       if (update.count !== 1) throw new Error("WEBSITE_CONTENT_CHANGED");
       await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_NEWS_UPDATED", entityType: "News", entityId: id, details: { status: current.status, slug: input.slug } } });
     });

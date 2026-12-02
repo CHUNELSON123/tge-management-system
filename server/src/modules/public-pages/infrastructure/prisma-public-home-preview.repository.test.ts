@@ -26,7 +26,7 @@ test("public Home queries enforce visibility filters and select only public fiel
   assert.deepEqual(callFor("business").args.where, { status: "active", publicationStatus: "approved" });
   assert.deepEqual(callFor("news").args.where, { status: "published", publishedAt: { lte: now } });
   assert.deepEqual(callFor("business").args.select, { name: true, slug: true, description: true });
-  assert.deepEqual(callFor("news").args.select, { title: true, slug: true, summary: true, publishedAt: true });
+  assert.deepEqual(callFor("news").args.select, { title: true, slug: true, summary: true, titleFr: true, summaryFr: true, publishedAt: true });
   assert.ok(calls.every((call) => call.args.take === 3));
 });
 
