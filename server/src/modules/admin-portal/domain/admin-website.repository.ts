@@ -2,9 +2,9 @@ export type WebsiteStatus = "draft" | "published" | "archived";
 export type WebsiteContentType = "page" | "news" | "blog" | "testimonial" | "faq" | "media";
 export interface WebsiteContentFilter { search?: string; type?: WebsiteContentType; status?: WebsiteStatus; page: number; pageSize: number }
 export interface WebsiteContentRow { id: string; type: WebsiteContentType; slug: string; title: string; summary: string | null; status: string; publishedAt: string | null; createdAt: string; updatedAt: string; authorName: string; updatedByName: string | null }
-export interface WebsiteContentDetail extends WebsiteContentRow { content: string }
+export interface WebsiteContentDetail extends WebsiteContentRow { content: string; titleFr?: string | null; summaryFr?: string | null; contentFr?: string | null }
 export interface WebsiteContentPage { summary: { totalPages: number; totalNews: number; totalMedia: number; published: number; drafts: number; archived: number }; rows: WebsiteContentRow[]; total: number; page: number; pageSize: number }
-export interface WebsitePageInput { slug: string; title: string; content: string }
+export interface WebsitePageInput { slug: string; title: string; content: string; titleFr?: string | null; contentFr?: string | null; summaryFr?: string | null }
 export interface WebsiteNewsInput extends WebsitePageInput { summary: string }
 export interface AdminWebsiteRepository {
   list(filter: WebsiteContentFilter): Promise<WebsiteContentPage>;

@@ -1,7 +1,9 @@
 export interface PublicPreviewItem {
   title: string;
+  titleFr?: string | null;
   href: string;
   summary?: string | null;
+  summaryFr?: string | null;
   date?: string | null;
   category?: string | null;
 }

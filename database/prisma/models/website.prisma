@@ -7,6 +7,9 @@ model WebsiteEntry {
   title           String    @db.VarChar(250)
   summary         String?   @db.Text
   content         String    @db.Text
+  titleFr         String?   @map("title_fr") @db.VarChar(250)
+  summaryFr       String?   @map("summary_fr") @db.Text
+  contentFr       String?   @map("content_fr") @db.Text
   status          String    @default("draft") @db.VarChar(50)
   createdByUserId String    @map("created_by_user_id") @db.Uuid
   updatedByUserId String?   @map("updated_by_user_id") @db.Uuid
@@ -44,6 +47,8 @@ model Page {
   slug            String    @unique @db.VarChar(280)
   title           String    @db.VarChar(250)
   content         String    @db.Text
+  titleFr         String?   @map("title_fr") @db.VarChar(250)
+  contentFr       String?   @map("content_fr") @db.Text
   status          String    @default("draft") @db.VarChar(50)
   createdByUserId String    @map("created_by_user_id") @db.Uuid
   updatedByUserId String?   @map("updated_by_user_id") @db.Uuid
@@ -66,6 +71,9 @@ model News {
   title            String    @db.VarChar(250)
   summary          String?   @db.Text
   content          String    @db.Text
+  titleFr          String?   @map("title_fr") @db.VarChar(250)
+  summaryFr        String?   @map("summary_fr") @db.Text
+  contentFr        String?   @map("content_fr") @db.Text
   featuredImageKey String?   @map("featured_image_key") @db.VarChar(500)
   status           String    @default("draft") @db.VarChar(50)
   authorUserId     String    @map("author_user_id") @db.Uuid
