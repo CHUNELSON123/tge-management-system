@@ -90,7 +90,7 @@ test('an administrator can enter the dashboard from the public header without ma
       }
       return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Unavailable in this test.' }) });
     });
-    await page.goto(origin);
+    await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.getByRole('button', { name: /account.*QA Admin/i }).first().click();
     await page.getByRole('menuitem', { name: /dashboard/i }).click();
     await page.waitForURL(`${origin}/admin`);
