@@ -1,5 +1,5 @@
 export type PublicEntryKind = "blog" | "testimonial" | "faq";
-export interface PublicWebsiteEntry { slug: string; title: string; summary: string | null; content: string; publishedAt: string }
+export interface PublicWebsiteEntry { slug: string; title: string; summary: string | null; content: string; publishedAt: string; titleFr?: string | null; summaryFr?: string | null; contentFr?: string | null }
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 export async function getPublicEntries(kind: PublicEntryKind, slug?: string, signal?: AbortSignal): Promise<PublicWebsiteEntry[] | PublicWebsiteEntry> {
   const response = await fetch(`${API}/api/public/website-content/${kind}${slug ? `/${encodeURIComponent(slug)}` : ""}`, { signal, cache: "no-store" });

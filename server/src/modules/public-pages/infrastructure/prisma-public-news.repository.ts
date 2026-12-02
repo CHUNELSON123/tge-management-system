@@ -2,10 +2,10 @@ import { prisma } from "../../../infrastructure/database/prisma-client.js";
 import { PUBLISHED_CONTENT_STATUS } from "../application/public-content-policy.js";
 import type { PublicNewsArticle, PublicNewsRepository } from "../application/get-public-news.usecase.js";
 
-const publicNewsFields = { id: true, slug: true, title: true, summary: true, content: true, publishedAt: true } as const;
+const publicNewsFields = { id: true, slug: true, title: true, summary: true, content: true, titleFr: true, summaryFr: true, contentFr: true, publishedAt: true } as const;
 
-function toPublicArticle(record: { id: string; slug: string; title: string; summary: string | null; content: string; publishedAt: Date | null }): PublicNewsArticle {
-  return { id: record.id, slug: record.slug, title: record.title, summary: record.summary, content: record.content, publishedAt: record.publishedAt!.toISOString() };
+function toPublicArticle(record: { id: string; slug: string; title: string; summary: string | null; content: string; titleFr: string | null; summaryFr: string | null; contentFr: string | null; publishedAt: Date | null }): PublicNewsArticle {
+  return { id: record.id, slug: record.slug, title: record.title, summary: record.summary, content: record.content, titleFr: record.titleFr, summaryFr: record.summaryFr, contentFr: record.contentFr, publishedAt: record.publishedAt!.toISOString() };
 }
 
 export class PrismaPublicNewsRepository implements PublicNewsRepository {

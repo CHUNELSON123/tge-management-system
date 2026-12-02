@@ -16,3 +16,11 @@ test("new content types are filterable and retain plain-text validation", () => 
   assert.equal(websiteEntryWriteSchema.safeParse({ slug: "story", title: "A story", content: "Plain text" }).success, true);
   assert.equal(websiteEntryWriteSchema.safeParse({ slug: "story", title: "A story", content: "<script>bad</script>" }).success, false);
 });
+
+test("French website content is optional and follows the same plain-text rules", () => {
+  const entry = { slug: "story", title: "Story", content: "Welcome", titleFr: "Histoire", summaryFr: "Résumé", contentFr: "Bienvenue" };
+  assert.equal(websiteEntryWriteSchema.safeParse(entry).success, true);
+  assert.equal(websiteEntryWriteSchema.safeParse({ ...entry, contentFr: "<script>bad</script>" }).success, false);
+  assert.equal(websitePageWriteSchema.safeParse({ slug: "page", title: "Page", content: "Welcome", titleFr: null, contentFr: null }).success, true);
+  assert.equal(websiteNewsWriteSchema.safeParse({ slug: "news", title: "News", summary: "Summary", content: "Welcome", titleFr: "Nouvelles", summaryFr: "Bref", contentFr: "Bienvenue" }).success, true);
+});

@@ -38,8 +38,9 @@ export default function NewsPage() {
         {loading ? <p className="py-12 text-center text-sm text-[#56615B]" role="status">{t("newsLoading")}</p> : failed ? <p className="my-5 rounded-lg bg-red-50 p-5 text-sm text-red-800" role="alert">{t("newsError")}</p> : articles.length === 0 ? <p className="mt-5 rounded-lg bg-[#F4F8F5] p-8 text-center text-sm text-[#56615B]" role="status">{t("newsEmpty")}</p> : <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{articles.map((article) => <li key={article.id} className="flex flex-col rounded-xl border border-[#E5EBE7] bg-white p-5 shadow-[0_3px_15px_#10251a0b]">
           <div className="mb-4 flex h-24 items-center justify-center rounded-lg bg-[#EEF5F0] text-[#087B49]"><Newspaper aria-hidden="true" size={34}/></div>
           <time dateTime={article.publishedAt} className="text-xs text-[#627067]">{new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(article.publishedAt))}</time>
-          <h3 className="mt-2 text-lg font-bold leading-6"><Link className="hover:text-[#087B49] focus-visible:outline focus-visible:outline-2" href={`/news/${encodeURIComponent(article.slug)}`}>{article.title}</Link></h3>
-          <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-[#56615B]">{article.summary || article.content}</p>
+          <h3 className="mt-2 text-lg font-bold leading-6"><Link className="hover:text-[#087B49] focus-visible:outline focus-visible:outline-2" href={`/news/${encodeURIComponent(article.slug)}`}>{locale === "fr" ? article.titleFr || article.title : article.title}</Link></h3>
+          <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-[#56615B]">{locale === "fr" ? article.summaryFr || article.contentFr || article.summary || article.content : article.summary || article.content}</p>
+          {locale === "fr" && (!article.titleFr || !(article.summaryFr || article.contentFr)) && <p className="mt-2 text-xs text-slate-600">Traduction fran&#231;aise indisponible pour certains contenus.</p>}
           <Link className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#087B49] hover:underline" href={`/news/${encodeURIComponent(article.slug)}`}>{t("readMore")} <ArrowRight aria-hidden="true" size={15}/></Link>
         </li>)}</ul>}
       </section>

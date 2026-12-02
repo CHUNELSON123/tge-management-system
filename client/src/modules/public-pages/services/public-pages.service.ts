@@ -1,7 +1,9 @@
 export interface PublicPreviewItem {
   title: string;
+  titleFr?: string | null;
   href: string;
   summary?: string | null;
+  summaryFr?: string | null;
   date?: string | null;
   category?: string | null;
 }
@@ -60,9 +62,12 @@ export interface PublicNewsArticle {
   title: string;
   summary: string | null;
   content: string;
+  titleFr?: string | null;
+  summaryFr?: string | null;
+  contentFr?: string | null;
   publishedAt: string;
 }
-export interface PublicPageContent { id: string; slug: string; title: string; content: string; publishedAt: string }
+export interface PublicPageContent { id: string; slug: string; title: string; content: string; publishedAt: string; titleFr?: string | null; contentFr?: string | null }
 
 export class PublicNewsNotFoundError extends Error {
   constructor() { super("Article not found."); this.name = "PublicNewsNotFoundError"; }

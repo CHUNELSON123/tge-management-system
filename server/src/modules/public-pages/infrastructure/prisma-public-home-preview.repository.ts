@@ -73,12 +73,14 @@ export class PrismaPublicHomePreviewRepository implements PublicHomePreviewRepos
       where: { status: PUBLISHED_CONTENT_STATUS, publishedAt: { lte: now } },
       orderBy: { publishedAt: "desc" },
       take: limit,
-      select: { title: true, slug: true, summary: true, publishedAt: true },
+      select: { title: true, slug: true, summary: true, titleFr: true, summaryFr: true, publishedAt: true },
     });
     return records.map((record) => ({
       title: record.title,
       href: "/news",
       summary: record.summary,
+      titleFr: record.titleFr,
+      summaryFr: record.summaryFr,
       date: record.publishedAt?.toISOString() ?? null,
     }));
   }
