@@ -68,7 +68,11 @@ export function AdminRouteGuard({ children }: { children: React.ReactNode }) {
     (requiredPermissions.length > 0 && requiredPermissions.every((permission) => access.permissions.includes(permission)))
   ));
 
-  if (!allowed || !access) {
+  if (access && !allowed) {
+    return <main role="alert" className="grid min-h-[50vh] place-items-center text-sm text-[#52645A]">{t("adminAccessDenied")}</main>;
+  }
+
+  if (!access) {
     return <main className="grid min-h-[50vh] place-items-center text-sm text-[#52645A]">{denied ? t("adminAccessDenied") : t("checkingSession")}</main>;
   }
 
