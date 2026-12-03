@@ -74,7 +74,7 @@ export default function ProgrammesPage() {
   return (
     <main className="bg-white text-[#151A18]">
       <section className="relative overflow-hidden bg-[#052719] text-white">
-        <div className="absolute inset-y-0 right-0 hidden w-[65%] bg-[url('/public-pages/programmes-hero.png')] bg-cover bg-[position:60%_center] sm:block" />
+        <div className="absolute inset-y-0 right-0 hidden w-[65%] bg-[url('/public-pages/programmes-hero-diverse.png')] bg-cover bg-[position:60%_center] sm:block" />
         <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,#052719_0%,rgba(5,39,25,.96)_33%,rgba(5,39,25,.18)_62%,rgba(5,39,25,.05)_100%)] sm:block" />
         <div className="relative mx-auto grid max-w-[1440px] sm:min-h-[245px] sm:items-center lg:min-h-[260px]">
           <div className="px-5 pb-6 pt-8 sm:max-w-[540px] sm:px-8 sm:py-8 lg:px-10">
@@ -82,7 +82,7 @@ export default function ProgrammesPage() {
             <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">{t("programmesHeadlineFirst")}<br />{t("programmesHeadlineSecond")}</h1>
             <p className="mt-3 max-w-[470px] text-sm leading-6 text-white/90">{t("programmesHeroCopy")}</p>
           </div>
-          <div className="h-44 bg-[url('/public-pages/programmes-hero.png')] bg-cover bg-[position:72%_center] sm:hidden" role="img" aria-label={t("programmesHeroImage")} />
+          <div className="h-44 bg-[url('/public-pages/programmes-hero-diverse.png')] bg-cover bg-[position:72%_center] sm:hidden" role="img" aria-label={t("programmesHeroImage")} />
         </div>
       </section>
 

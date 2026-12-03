@@ -20,7 +20,7 @@ export default function AboutPage() {
   return (
     <main className="bg-white text-[#151A18]">
       <section className="relative isolate min-h-[340px] overflow-hidden bg-[#06291D] text-white sm:min-h-[390px]">
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(3,34,23,.98)_0%,rgba(3,34,23,.92)_43%,rgba(3,34,23,.28)_73%,rgba(3,34,23,.12)_100%),url('/public-pages/about-hero.png')] bg-cover bg-center" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(3,34,23,.98)_0%,rgba(3,34,23,.92)_43%,rgba(3,34,23,.28)_73%,rgba(3,34,23,.12)_100%),url('/public-pages/about-hero-diverse.png')] bg-cover bg-center" />
         <div className="mx-auto flex min-h-[340px] max-w-[1440px] items-center px-6 py-12 sm:min-h-[390px] sm:px-10 lg:px-14">
           <div className="max-w-[540px]">
             <p className="text-xs font-bold uppercase tracking-widest text-[#39C477]">{t("aboutUs")}</p>
