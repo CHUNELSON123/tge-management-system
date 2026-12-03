@@ -51,7 +51,7 @@ export default function Home() {
   return (
     <main className="bg-white text-[#151A18]">
       <section className="relative isolate min-h-[470px] overflow-hidden bg-[#F4F8F5] lg:min-h-[430px]">
-        <div className="absolute inset-y-0 right-0 -z-10 w-full bg-[linear-gradient(90deg,#f4f8f5_0%,#f4f8f5_42%,rgba(244,248,245,.82)_54%,rgba(244,248,245,0)_72%),url('/public-pages/home-hero.png')] bg-cover bg-center lg:w-[59%] lg:bg-[linear-gradient(90deg,#f4f8f5_0%,rgba(244,248,245,.8)_14%,rgba(244,248,245,0)_42%),url('/public-pages/home-hero.png')]" />
+        <div className="absolute inset-y-0 right-0 -z-10 w-full bg-[linear-gradient(90deg,#f4f8f5_0%,#f4f8f5_42%,rgba(244,248,245,.82)_54%,rgba(244,248,245,0)_72%),url('/public-pages/home-hero-diverse.png')] bg-cover bg-center lg:w-[59%] lg:bg-[linear-gradient(90deg,#f4f8f5_0%,rgba(244,248,245,.8)_14%,rgba(244,248,245,0)_42%),url('/public-pages/home-hero-diverse.png')]" />
         <div className="mx-auto flex min-h-[470px] max-w-[1440px] items-center px-6 py-12 sm:px-10 lg:min-h-[430px] lg:px-14">
           <div className="max-w-[590px]">
             <h1 className="text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl">
