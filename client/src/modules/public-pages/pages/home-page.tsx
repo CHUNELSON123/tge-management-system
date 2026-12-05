@@ -39,7 +39,7 @@ export default function Home() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [locale]);
 
   const previewContent: Record<string, PublicPreviewItem[]> = {
     homeProgrammes: homePreviews?.programmes ?? [],

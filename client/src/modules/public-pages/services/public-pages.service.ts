@@ -101,10 +101,11 @@ interface EventDetailsResponse {
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const localeQuery = () => typeof window !== "undefined" && window.localStorage.getItem("tge.language") === "fr" ? "?locale=fr" : "";
 
 export const publicPagesService = {
   async getHomePreviews(signal?: AbortSignal): Promise<HomePreviews> {
-    const response = await fetch(`${API_URL}/api/public/home-previews`, {
+    const response = await fetch(`${API_URL}/api/public/home-previews${localeQuery()}`, {
       method: "GET",
       cache: "no-store",
       signal,
@@ -130,7 +131,7 @@ export const publicPagesService = {
   },
 
   async getProgrammes(signal?: AbortSignal): Promise<PublicProgramme[]> {
-    const response = await fetch(`${API_URL}/api/public/programmes`, {
+    const response = await fetch(`${API_URL}/api/public/programmes${localeQuery()}`, {
       method: "GET",
       cache: "no-store",
       signal,
@@ -156,7 +157,7 @@ export const publicPagesService = {
   },
 
   async getEvents(signal?: AbortSignal): Promise<PublicEventsList> {
-    const response = await fetch(`${API_URL}/api/public/events`, {
+    const response = await fetch(`${API_URL}/api/public/events${localeQuery()}`, {
       method: "GET",
       cache: "no-store",
       signal,
@@ -178,7 +179,7 @@ export const publicPagesService = {
   },
 
   async getEventDetails(eventId: string, signal?: AbortSignal): Promise<PublicEventDetails> {
-    const response = await fetch(`${API_URL}/api/public/events/${encodeURIComponent(eventId)}`, {
+    const response = await fetch(`${API_URL}/api/public/events/${encodeURIComponent(eventId)}${localeQuery()}`, {
       method: "GET",
       cache: "no-store",
       signal,
@@ -201,7 +202,7 @@ export const publicPagesService = {
   },
 
   async getEventGallery(signal?: AbortSignal): Promise<PublicGalleryItem[]> {
-    const response = await fetch(`${API_URL}/api/public/gallery`, { method: "GET", cache: "no-store", signal });
+    const response = await fetch(`${API_URL}/api/public/gallery${localeQuery()}`, { method: "GET", cache: "no-store", signal });
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok || !body || typeof body !== "object" || !("data" in body) || !Array.isArray((body as { data: unknown }).data)) {
       throw new Error("Event gallery is temporarily unavailable.");
@@ -219,7 +220,7 @@ export const publicPagesService = {
   },
 
   async getNews(signal?: AbortSignal): Promise<PublicNewsArticle[]> {
-    const response = await fetch(`${API_URL}/api/public/news`, { method: "GET", cache: "no-store", signal });
+    const response = await fetch(`${API_URL}/api/public/news${localeQuery()}`, { method: "GET", cache: "no-store", signal });
     const body = await response.json().catch(() => null) as { data?: unknown } | null;
     if (!response.ok || !Array.isArray(body?.data)) throw new Error("News are temporarily unavailable.");
     return body.data.filter((item): item is PublicNewsArticle => !!item && typeof item === "object" &&
@@ -228,7 +229,7 @@ export const publicPagesService = {
   },
 
   async getPage(slug: string, signal?: AbortSignal): Promise<PublicPageContent> {
-    const response = await fetch(`${API_URL}/api/public/pages/${encodeURIComponent(slug)}`, { method: "GET", cache: "no-store", signal });
+    const response = await fetch(`${API_URL}/api/public/pages/${encodeURIComponent(slug)}${localeQuery()}`, { method: "GET", cache: "no-store", signal });
     const body = await response.json().catch(() => null) as { message?: string; data?: unknown } | null;
     if (response.status === 404) throw new Error("Page not found.");
     if (!response.ok || !body?.data || typeof body.data !== "object") throw new Error(body?.message || "Page content is temporarily unavailable.");
@@ -238,7 +239,7 @@ export const publicPagesService = {
   },
 
   async getNewsArticle(slug: string, signal?: AbortSignal): Promise<PublicNewsArticle> {
-    const response = await fetch(`${API_URL}/api/public/news/${encodeURIComponent(slug)}`, { method: "GET", cache: "no-store", signal });
+    const response = await fetch(`${API_URL}/api/public/news/${encodeURIComponent(slug)}${localeQuery()}`, { method: "GET", cache: "no-store", signal });
     if (response.status === 404) throw new PublicNewsNotFoundError();
     const body = await response.json().catch(() => null) as { data?: unknown } | null;
     const item = body?.data;

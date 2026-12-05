@@ -16,7 +16,7 @@ export default function NewsPage() {
     const controller = new AbortController();
     publicPagesService.getNews(controller.signal).then(setArticles).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [locale]);
   const dateLocale = locale === "fr" ? "fr-CA" : "en-CA";
   return <main className="bg-white text-[#151A18]">
     <section className="relative overflow-hidden bg-[#052719] text-white">

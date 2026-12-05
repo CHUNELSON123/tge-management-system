@@ -18,7 +18,7 @@ export default function NewsArticlePage({ slug }: { slug: string }) {
       if (error instanceof PublicNewsNotFoundError) setNotFound(true); else setFailed(true);
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [slug]);
+  }, [slug, locale]);
   if (loading) return <main className="p-12 text-center text-sm" role="status">{t("articleLoading")}</main>;
   if (notFound) return <main className="mx-auto flex min-h-[55vh] max-w-3xl flex-col items-center justify-center px-5 text-center"><h1 className="text-2xl font-bold">{t("articleNotFoundTitle")}</h1><p className="mt-2 text-sm text-[#56615B]">{t("articleNotFoundCopy")}</p><Link className="mt-5 text-sm font-semibold text-[#087B49] underline" href="/news">{t("backToNews")}</Link></main>;
   if (failed || !article) return <main className="p-12 text-center text-sm text-red-800" role="alert">{t("articleError")}</main>;

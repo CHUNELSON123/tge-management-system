@@ -50,7 +50,7 @@ export default function EventDetailPage({ eventId }: { eventId: string }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [eventId]);
+  }, [eventId, locale]);
 
   if (loading) {
     return <main className="mx-auto max-w-5xl px-5 py-16 text-center text-sm text-[#56615B]" role="status">{t("eventLoading")}</main>;
