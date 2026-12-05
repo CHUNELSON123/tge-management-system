@@ -1,0 +1,7 @@
+# Website translation
+
+The admin website editor can generate a French draft for English website content with Google Cloud Translation Basic. The feature sends the title, optional summary, and plain-text content from the API server to Google's Translation API; the browser never receives the API key. French text is returned to the editor for review and is saved only when an administrator saves the content.
+
+Enable Cloud Translation API in a Google Cloud project, create a restricted API key, and set `GOOGLE_TRANSLATE_API_KEY` in the server environment. Restrict the key to the Translation API and the server's allowed IP addresses where supported. Set a Google Cloud budget alert and review the current free quota and overage pricing in [Cloud Translation pricing](https://cloud.google.com/translate/pricing).
+
+The endpoint accepts plain-text content up to 25,000 characters per request to stay within the provider's per-request limit. Translation is English to French; provider errors are returned as a generic unavailable response and do not expose provider details or the key.
