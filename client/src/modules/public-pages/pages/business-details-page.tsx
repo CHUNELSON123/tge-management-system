@@ -21,7 +21,7 @@ export default function BusinessDetailsPage({ slug }: { slug: string }) {
       if (error instanceof PublicBusinessNotFoundError) setNotFound(true); else setFailed(true);
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [slug]);
+  }, [slug, locale]);
 
   return <main className="mx-auto min-h-[60vh] max-w-[1280px] px-5 py-6 text-[#151A18] sm:px-8 lg:px-10">
     <nav aria-label={locale === "fr" ? "Fil d’Ariane" : "Breadcrumb"} className="mb-5 flex flex-wrap items-center gap-2 text-xs text-[#59675E]"><Link href="/">{locale === "fr" ? "Accueil" : "Home"}</Link><span>›</span><Link href="/business-directory">{t.businessDirectoryEyebrow}</Link>{business && <><span>›</span><span aria-current="page">{business.name}</span></>}</nav>

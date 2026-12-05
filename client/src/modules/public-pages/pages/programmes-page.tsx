@@ -53,7 +53,7 @@ function ProgrammeCard({ programme, index }: { programme: PublicProgramme; index
 }
 
 export default function ProgrammesPage() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [programmes, setProgrammes] = useState<PublicProgramme[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -69,7 +69,7 @@ export default function ProgrammesPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [locale]);
 
   return (
     <main className="bg-white text-[#151A18]">

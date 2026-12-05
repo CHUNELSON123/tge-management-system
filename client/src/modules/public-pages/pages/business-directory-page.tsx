@@ -38,12 +38,12 @@ export default function BusinessDirectoryPage() {
     const controller = new AbortController();
     load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [load, locale]);
   useEffect(() => {
     const controller = new AbortController();
     publicBusinessesService.getCategories(controller.signal).then(setCategories).catch(() => { if (!controller.signal.aborted) setCategoriesFailed(true); });
     return () => controller.abort();
-  }, []);
+  }, [locale]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPage(1); setSearch(query.trim()); }
   function chooseCategory(id: string) { setPage(1); setCategoryId(id); }

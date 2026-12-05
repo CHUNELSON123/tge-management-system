@@ -19,6 +19,7 @@ import { conversationsRouter } from "./modules/messaging/messaging.module.js";
 import { chatAttachmentsRouter } from "./modules/messaging/chat-attachments.module.js";
 import { programmeRegistrationRouters } from "./modules/programme-registration/programme-registration.module.js";
 import { mentorshipDeliveryRouters } from "./modules/mentorship-delivery/mentorship-delivery.module.js";
+import { createPublicResponseTranslationMiddleware } from "./modules/public-pages/infrastructure/public-response-translator.js";
 
 export function createApp() {
   const app = express();
@@ -35,6 +36,7 @@ export function createApp() {
   const appController = new AppController(new AppService());
 
   app.use("/api", appController.router);
+  app.use("/api/public", createPublicResponseTranslationMiddleware());
   app.use("/api/public", publicPagesRouter);
   app.use("/api/public", publicBusinessesRouter);
   app.use("/api/public", publicWebsiteEntriesRouter);

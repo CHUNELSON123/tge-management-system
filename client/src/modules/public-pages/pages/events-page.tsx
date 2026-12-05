@@ -38,7 +38,7 @@ function EventCard({ event, past = false }: { event: PublicEvent; past?: boolean
 }
 
 export default function EventsPage() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [events, setEvents] = useState<PublicEventsList>({ upcoming: [], past: [] });
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -54,7 +54,7 @@ export default function EventsPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [locale]);
 
   return (
     <main className="bg-white text-[#151A18]">
