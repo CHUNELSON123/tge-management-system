@@ -2,15 +2,28 @@ import { Router, raw } from "express";
 import { authenticate, type AuthenticatedRequest } from "../../../../common/middleware/authenticate.middleware.js";
 import { requirePermission } from "../../../../common/middleware/require-role.middleware.js";
 import type { ManageAdminWebsiteUseCase } from "../../application/manage-admin-website.usecase.js";
-import { websiteContentQuerySchema, websiteEntryWriteSchema, websiteIdSchema, websiteNewsWriteSchema, websitePageWriteSchema, websiteTransitionSchema } from "../dto/admin-website.dto.js";
+import { websiteContentQuerySchema, websiteEntryWriteSchema, websiteIdSchema, websiteNewsWriteSchema, websitePageWriteSchema, websiteTranslationSchema, websiteTransitionSchema } from "../dto/admin-website.dto.js";
 import { z } from "zod";
 import { WebsiteSettingsRepository, websiteSettingsSchema } from "../../../public-pages/infrastructure/website-settings.repository.js";
+import { GoogleWebsiteTranslator, WebsiteTranslationError } from "../../infrastructure/google-website-translator.js";
 
 function conflict(error: unknown) { return typeof error === "object" && error !== null && "code" in error && error.code === "P2002"; }
 function statusError(error: unknown) { return error instanceof Error && ["WEBSITE_TRANSITION_INVALID", "WEBSITE_CONTENT_CHANGED"].includes(error.message); }
-export function createAdminWebsiteRouter(useCase: ManageAdminWebsiteUseCase): Router {
+export function createAdminWebsiteRouter(useCase: ManageAdminWebsiteUseCase, translator = new GoogleWebsiteTranslator()): Router {
   const router = Router(); const protect = [authenticate, requirePermission("website.manage")];
   const settings = new WebsiteSettingsRepository();
+  router.post("/website/translate", ...protect, async (req, res, next) => {
+    const input = websiteTranslationSchema.safeParse(req.body);
+    if (!input.success) { res.status(400).json({ message: "Provide a title and content under 25,000 characters to translate." }); return; }
+    try { res.json({ message: "French draft generated. Review it before saving.", data: await translator.translate(input.data) }); }
+    catch (error) {
+      if (error instanceof WebsiteTranslationError) {
+        res.status(error.kind === "not-configured" ? 503 : 502).json({ message: error.kind === "not-configured" ? "Translation is not configured on the server." : "Translation is temporarily unavailable. Try again later." });
+        return;
+      }
+      next(error);
+    }
+  });
   router.get("/website/settings", ...protect, async (_req, res, next) => {
     try { res.json({ data: await settings.get() }); } catch (error) { next(error); }
   });

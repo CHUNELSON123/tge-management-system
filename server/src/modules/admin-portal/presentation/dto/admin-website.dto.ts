@@ -7,6 +7,7 @@ export const websiteContentQuerySchema = z.object({
   search: z.string().trim().max(150).optional(), type: z.enum(["page", "news", "blog", "testimonial", "faq", "media"]).optional(), status: z.enum(["draft", "published", "archived"]).optional(),
   page: z.coerce.number().int().min(1).max(100).default(1), pageSize: z.coerce.number().int().min(1).max(25).default(10),
 });
+export const websiteTranslationSchema = z.object({ title: z.string().trim().min(1).max(250), summary: z.string().trim().max(500).optional(), content: z.string().trim().min(1).max(25000).refine((value) => !/<\/?[a-z][^>]*>/i.test(value), "Content must be plain text.") }).strict();
 const titleFr = z.string().trim().max(250).nullable().optional();
 const summaryFr = z.string().trim().max(500).nullable().optional();
 const contentFr = z.string().trim().max(100000).refine((value) => !/<\/?[a-z][^>]*>/i.test(value), "Content must be plain text.").nullable().optional();

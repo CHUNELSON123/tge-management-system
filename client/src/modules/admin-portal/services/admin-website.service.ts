@@ -8,6 +8,7 @@ async function request<T>(path: string, token: string, options: RequestInit = {}
   return body.data;
 }
 export const adminWebsiteService = {
+  translate(token: string, input: { title: string; summary?: string; content: string }) { return request<{ titleFr: string; summaryFr?: string; contentFr: string }>("/website/translate", token, { method: "POST", body: JSON.stringify(input) }); },
   list(token: string, params: Record<string, string | number>, signal?: AbortSignal) { const query = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)])); return request<WebsiteList>(`/website/content?${query}`, token, { signal }); },
   get(token: string, type: WebsiteType, id: string, signal?: AbortSignal) { return request<WebsiteDetail>(`${collection(type)}/${encodeURIComponent(id)}`, token, { signal }); },
   create(token: string, type: WebsiteType, input: { slug: string; title: string; summary?: string; content: string; titleFr?: string | null; summaryFr?: string | null; contentFr?: string | null }) { return request<WebsiteDetail>(collection(type), token, { method: "POST", body: JSON.stringify(input) }); },
