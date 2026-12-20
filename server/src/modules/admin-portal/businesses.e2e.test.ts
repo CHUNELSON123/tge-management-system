@@ -29,6 +29,7 @@ test("business review connects owner, administrator and public directory", async
   const hash = await bcrypt.hash(password, 4);
   const ids: string[] = [];
   let businessId: string | undefined;
+  let categoryId: string | undefined;
   const app = express(); app.use(express.json());
   app.use("/auth", createAuthRouter(new LoginUseCase(new PrismaUserRepository(), new JwtService()), { sendEmail: async () => {} } as never));
   app.use("/admin", createAdminBusinessesRouter(new ManageAdminBusinessesUseCase(new PrismaAdminBusinessesRepository())));
@@ -46,6 +47,12 @@ test("business review connects owner, administrator and public directory", async
       tokens.push((await data<{ accessToken: string }>(await request("POST", "/auth/login", undefined, { email, password }), 200)).accessToken);
     }
     const [admin, owner, other] = tokens;
+    const createdCategory = await data<{ id: string; name: string }>(await request("POST", "/admin/businesses/categories", admin, { name: `Category ${suffix}` }), 201);
+    categoryId = createdCategory.id;
+    assert.equal(createdCategory.name, `Category ${suffix}`);
+    const updatedCategory = await data<{ id: string; name: string }>(await request("PATCH", `/admin/businesses/categories/${createdCategory.id}`, admin, { name: `Updated ${suffix}` }), 200);
+    assert.equal(updatedCategory.name, `Updated ${suffix}`);
+    assert.equal((await request("POST", "/admin/businesses/categories", owner, { name: `Forbidden ${suffix}` })).status, 403);
     const input = { name: `Directory ${suffix}`, description: "A business", categoryIds: [], address: "City", websiteUrl: null, email: null, phone: null };
     const created = await data<{ id: string; slug: string; publicationStatus: string }>(await request("POST", "/member/businesses", owner, input), 201); businessId = created.id;
     const publicDirectory = new PrismaPublicBusinessesRepository();
@@ -68,6 +75,7 @@ test("business review connects owner, administrator and public directory", async
   } finally {
     server.close();
     if (businessId) { await prisma.businessReview.deleteMany({ where: { businessId } }); await prisma.businessCategoryAssignment.deleteMany({ where: { businessId } }); await prisma.business.deleteMany({ where: { id: businessId } }); }
+    if (categoryId) await prisma.businessCategory.deleteMany({ where: { id: categoryId } });
     await prisma.auditLog.deleteMany({ where: { actorUserId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     await prisma.$disconnect();
