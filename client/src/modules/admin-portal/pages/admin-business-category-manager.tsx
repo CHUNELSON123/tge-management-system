@@ -7,7 +7,7 @@ import type { AdminBusinessCategory } from "../types/admin-businesses.types";
 
 const token = () => typeof window === "undefined" ? "" : localStorage.getItem("tge.accessToken") || sessionStorage.getItem("tge.accessToken") || "";
 
-export function AdminBusinessCategoryManager() {
+export function AdminBusinessCategoryManager({ onChanged }: { onChanged: () => void }) {
   const [categories, setCategories] = useState<AdminBusinessCategory[]>([]);
   const [name, setName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -15,11 +15,13 @@ export function AdminBusinessCategoryManager() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function load(signal?: AbortSignal) {
-    try { setCategories(await adminBusinessesService.categories(token(), signal)); }
-    catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : "Business categories could not be loaded."); }
-  }
-  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    void adminBusinessesService.categories(token(), controller.signal).then(setCategories).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Business categories could not be loaded.");
+    });
+    return () => controller.abort();
+  }, []);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,6 +33,7 @@ export function AdminBusinessCategoryManager() {
         ? await adminBusinessesService.updateCategory(token(), editingId, value)
         : await adminBusinessesService.createCategory(token(), value);
       setCategories((current) => editingId ? current.map((category) => category.id === saved.id ? saved : category).sort((a, b) => a.name.localeCompare(b.name)) : [...current, saved].sort((a, b) => a.name.localeCompare(b.name)));
+      onChanged();
       setMessage(editingId ? "Category updated." : "Category added.");
       setEditingId(null); setName("");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The category could not be saved."); }
