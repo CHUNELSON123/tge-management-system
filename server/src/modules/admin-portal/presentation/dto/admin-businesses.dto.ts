@@ -26,3 +26,8 @@ export const adminBusinessWriteSchema = z.object({
   phone: z.string().trim().max(30).nullable().optional(),
 }).strict();
 export const adminBusinessUpdateSchema = adminBusinessWriteSchema.omit({ memberId: true });
+
+export const adminBusinessCategoryIdSchema = z.string().uuid();
+export const adminBusinessCategoryWriteSchema = z.object({
+  name: z.string().trim().min(1).max(150),
+}).strict();

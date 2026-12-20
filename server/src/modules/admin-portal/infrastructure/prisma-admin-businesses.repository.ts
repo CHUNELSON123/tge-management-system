@@ -1,6 +1,6 @@
 import { prisma } from "../../../infrastructure/database/prisma-client.js";
 import { randomUUID } from "node:crypto";
-import type { AdminBusinessFilter, AdminBusinessRepository, AdminBusinessReviewInput, AdminBusinessUpdateInput, AdminBusinessWriteInput } from "../domain/admin-businesses.repository.js";
+import type { AdminBusinessCategoryInput, AdminBusinessFilter, AdminBusinessRepository, AdminBusinessReviewInput, AdminBusinessUpdateInput, AdminBusinessWriteInput } from "../domain/admin-businesses.repository.js";
 import { canReviewBusinessTransition } from "../domain/business-review-lifecycle.js";
 
 const summary = { id: true, memberId: true, name: true, slug: true, status: true, publicationStatus: true, address: true, createdAt: true,
@@ -38,6 +38,24 @@ export class PrismaAdminBusinessesRepository implements AdminBusinessRepository 
 
   async categories() {
     return prisma.businessCategory.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true } });
+  }
+
+  async createCategory(actorId: string, input: AdminBusinessCategoryInput) {
+    return prisma.$transaction(async (tx) => {
+      const category = await tx.businessCategory.create({ data: { name: input.name } });
+      await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_BUSINESS_CATEGORY_CREATED", entityType: "BusinessCategory", entityId: category.id, details: { name: category.name } } });
+      return { id: category.id, name: category.name };
+    });
+  }
+
+  async updateCategory(id: string, actorId: string, input: AdminBusinessCategoryInput) {
+    const current = await prisma.businessCategory.findUnique({ where: { id }, select: { id: true, name: true } });
+    if (!current) return null;
+    return prisma.$transaction(async (tx) => {
+      const category = await tx.businessCategory.update({ where: { id }, data: { name: input.name }, select: { id: true, name: true } });
+      await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_BUSINESS_CATEGORY_UPDATED", entityType: "BusinessCategory", entityId: category.id, details: { previousName: current.name, name: category.name } } });
+      return category;
+    });
   }
 
   async owners() {

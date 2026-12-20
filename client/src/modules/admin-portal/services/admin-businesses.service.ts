@@ -9,6 +9,8 @@ async function request<T>(path: string, token: string, options: RequestInit = {}
 export const adminBusinessesService = {
   list(token: string, params: Record<string, string | number>, signal?: AbortSignal) { const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "").map(([key, value]) => [key, String(value)])); return request<AdminBusinessPage>(`/businesses?${query}`, token, { signal }); },
   categories(token: string, signal?: AbortSignal) { return request<AdminBusinessCategory[]>("/businesses/categories", token, { signal }); },
+  createCategory(token: string, name: string) { return request<AdminBusinessCategory>("/businesses/categories", token, { method: "POST", body: JSON.stringify({ name }) }); },
+  updateCategory(token: string, id: string, name: string) { return request<AdminBusinessCategory>(`/businesses/categories/${encodeURIComponent(id)}`, token, { method: "PATCH", body: JSON.stringify({ name }) }); },
   owners(token: string, signal?: AbortSignal) { return request<AdminBusinessOwner[]>("/businesses/owners", token, { signal }); },
   create(token: string, input: { memberId: string; name: string; description: string | null; categoryIds: string[]; address: string | null; websiteUrl: string | null; email: string | null; phone: string | null }) { return request<AdminBusinessDetail>("/businesses", token, { method: "POST", body: JSON.stringify(input) }); },
   update(token: string, id: string, input: { name: string; description: string | null; categoryIds: string[]; address: string | null; websiteUrl: string | null; email: string | null; phone: string | null }) { return request<AdminBusinessDetail>(`/businesses/${encodeURIComponent(id)}`, token, { method: "PATCH", body: JSON.stringify(input) }); },
