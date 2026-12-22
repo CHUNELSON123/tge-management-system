@@ -8,10 +8,10 @@ const summaryFields = {
   member: { select: { user: { select: { firstName: true, lastName: true } } } },
   categories: { select: { category: { select: { id: true, name: true, nameFr: true } } }, orderBy: { category: { name: "asc" } } },
 } as const;
-const safeWebsite = (value: string | null) => { if (!value) return null; try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } };
+export const safePublicBusinessWebsite = (value: string | null) => { if (!value) return null; try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } };
 const socialLinks = (value: unknown) => Array.isArray(value) ? value.flatMap((v) => {
   if (!v || typeof v !== "object" || !("platform" in v) || !("url" in v) || typeof v.platform !== "string" || typeof v.url !== "string") return [];
-  const url = safeWebsite(v.url); return url ? [{ platform: v.platform, url }] : [];
+  const url = safePublicBusinessWebsite(v.url); return url ? [{ platform: v.platform, url }] : [];
 }) : [];
 function toSummary(record: any, locale: "en" | "fr"): PublicBusinessSummary {
   const user = record.member.user;
@@ -46,7 +46,7 @@ export class PrismaPublicBusinessesRepository implements PublicBusinessRepositor
   async findApprovedBusinessBySlug(slug: string, locale: "en" | "fr"): Promise<PublicBusinessDetails | null> {
     const record = await this.database.business.findFirst({ where: { slug, ...publicBusinessWhere }, select: { ...summaryFields, websiteUrl: true, email: true, phone: true, websiteUrlPublic: true, emailPublic: true, phonePublic: true } });
     if (!record) return null;
-    return { ...toSummary(record, locale), websiteUrl: record.websiteUrlPublic ? safeWebsite(record.websiteUrl) : null,
+    return { ...toSummary(record, locale), websiteUrl: record.websiteUrlPublic ? safePublicBusinessWebsite(record.websiteUrl) : null,
       email: record.emailPublic && record.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.email) ? record.email : null,
       phone: record.phonePublic && record.phone && /^\+?[\d\s().-]{5,30}$/.test(record.phone) ? record.phone : null };
   }

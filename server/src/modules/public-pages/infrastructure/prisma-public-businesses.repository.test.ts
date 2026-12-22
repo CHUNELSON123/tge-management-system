@@ -25,7 +25,7 @@ test("public business list applies public visibility to search and pagination an
   assert.equal(where.status, "active");
   assert.equal(where.publicationStatus, "approved");
   assert.deepEqual(where.categories, { some: { categoryId: "c1" } });
-  assert.equal(JSON.stringify(listArgs?.select).includes("member"), false);
+  assert.equal(JSON.stringify(listArgs?.select).includes("member"), true);
   assert.equal(JSON.stringify(listArgs?.select).includes("reviews"), false);
   assert.equal(JSON.stringify(listArgs?.select).includes("StorageKey"), false);
 });

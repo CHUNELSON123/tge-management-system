@@ -62,17 +62,21 @@ test("business review connects owner, administrator and public directory", async
     const unpaidInput = { name: `Unpaid ${suffix}`, nameFr: `Sans paiement ${suffix}`, coOwnerName: null, businessStage: "operating", description: null, descriptionFr: null, categoryIds: [], address: null, addressFr: null, websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true, emailPublic: true, phonePublic: true };
     const blocked = await request("POST", "/member/businesses", other, unpaidInput);
     assert.equal(blocked.status, 403);
-    const createdCategory = await data<{ id: string; name: string }>(await request("POST", "/admin/businesses/categories", admin, { name: `Category ${suffix}` }), 201);
+    const createdCategory = await data<{ id: string; name: string }>(await request("POST", "/admin/businesses/categories", admin, { name: `Category ${suffix}`, nameFr: `Catégorie ${suffix}` }), 201);
     categoryId = createdCategory.id;
     assert.equal(createdCategory.name, `Category ${suffix}`);
-    const updatedCategory = await data<{ id: string; name: string }>(await request("PATCH", `/admin/businesses/categories/${createdCategory.id}`, admin, { name: `Updated ${suffix}` }), 200);
+    const updatedCategory = await data<{ id: string; name: string }>(await request("PATCH", `/admin/businesses/categories/${createdCategory.id}`, admin, { name: `Updated ${suffix}`, nameFr: `Mise à jour ${suffix}` }), 200);
     assert.equal(updatedCategory.name, `Updated ${suffix}`);
     assert.equal((await request("POST", "/admin/businesses/categories", owner, { name: `Forbidden ${suffix}` })).status, 403);
     const input = { name: `Directory ${suffix}`, nameFr: `Entreprise ${suffix}`, coOwnerName: "Co-owner", businessStage: "developing_idea", description: "A business", descriptionFr: "Une entreprise", categoryIds: [], address: "City", addressFr: "Ville", websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true, emailPublic: true, phonePublic: true };
     const created = await data<{ id: string; slug: string; publicationStatus: string }>(await request("POST", "/member/businesses", owner, input), 201); businessId = created.id;
     const publicDirectory = new PrismaPublicBusinessesRepository();
     assert.equal(created.publicationStatus, "pending_review");
-    assert.equal(await publicDirectory.findApprovedBusinessBySlug(created.slug), null);
+    assert.equal(await publicDirectory.findApprovedBusinessBySlug(created.slug, "en"), null);
+    const tracking = await data<{ entryType: string; details: string }>(await request("POST", `/admin/businesses/${created.id}/tracking`, admin, { entryType: "referral", details: "Referred by TGE." }), 201);
+    assert.equal(tracking.entryType, "referral"); assert.equal(tracking.details, "Referred by TGE.");
+    const details = await data<{ trackingEntries: Array<{ entryType: string; details: string }> }>(await request("GET", `/admin/businesses/${created.id}`, admin), 200);
+    assert.equal(details.trackingEntries[0].entryType, "referral");
     const queue = await data<{ rows: Array<{ id: string }> }>(await request("GET", `/admin/businesses?status=pending_review&search=${suffix}`, admin), 200);
     assert.ok(queue.rows.some((row) => row.id === created.id));
     assert.equal((await request("PATCH", `/member/businesses/${created.id}`, other, input)).status, 404);
@@ -84,9 +88,9 @@ test("business review connects owner, administrator and public directory", async
     await data(await request("PATCH", `/member/businesses/${created.id}`, owner, { ...input, description: "Added detail" }), 200);
     own = await data(await request("GET", "/member/businesses", owner), 200); assert.equal(own[0].publicationStatus, "pending_review"); assert.equal(own[0].reviewReason, null);
     await data(await request("POST", `/admin/businesses/${created.id}/review`, admin, { status: "approved" }), 200);
-    assert.equal((await publicDirectory.findApprovedBusinessBySlug(created.slug))?.description, "Added detail");
+    assert.equal((await publicDirectory.findApprovedBusinessBySlug(created.slug, "en"))?.description, "Added detail");
     await data(await request("PATCH", `/member/businesses/${created.id}`, owner, { ...input, description: "New edit" }), 200);
-    assert.equal(await publicDirectory.findApprovedBusinessBySlug(created.slug), null);
+    assert.equal(await publicDirectory.findApprovedBusinessBySlug(created.slug, "en"), null);
   } finally {
     server.close();
     if (businessId) { await prisma.businessReview.deleteMany({ where: { businessId } }); await prisma.businessCategoryAssignment.deleteMany({ where: { businessId } }); await prisma.business.deleteMany({ where: { id: businessId } }); }
