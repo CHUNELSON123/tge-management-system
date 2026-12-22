@@ -22,8 +22,8 @@ test("business browsing validates query capabilities and safely reports missing 
   try {
     const listing = await fetch(`${base}/businesses?q=%20green%20`);
     assert.equal(listing.status, 200);
-    assert.deepEqual(calls, [{ q: "green", page: 1, pageSize: 12 }]);
-    for (const query of ["page=0", "pageSize=25", "q=a&q=b", "categoryId=invalid", "sort=private", "page=1.5"]) {
+    assert.deepEqual(calls, [{ q: "green", locale: "en", page: 1, pageSize: 12 }]);
+    for (const query of ["page=0", "pageSize=25", "q=a&q=b", "categoryId=invalid", "locale=es", "sort=private", "page=1.5"]) {
       const response = await fetch(`${base}/businesses?${query}`);
       assert.equal(response.status, 400);
       assert.deepEqual(await response.json(), { message: "Invalid business search parameters." });
