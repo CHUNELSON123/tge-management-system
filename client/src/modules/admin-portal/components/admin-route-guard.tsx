@@ -40,7 +40,6 @@ export function AdminRouteGuard({ children }: { children: React.ReactNode }) {
     const token = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken");
     if (!token) { router.replace("/admin/login"); return; }
     const controller = new AbortController();
-    setUnavailable(false);
     adminAccessService.getAccess(token, controller.signal).then((result) => {
       if (!cancelled) setAccess(result);
     }).catch((error: unknown) => {
