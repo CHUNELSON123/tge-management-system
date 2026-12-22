@@ -32,12 +32,15 @@ export function AdminRouteGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [access, setAccess] = useState<AdminAccess | null>(null);
   const [denied, setDenied] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     const token = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken");
     if (!token) { router.replace("/admin/login"); return; }
     const controller = new AbortController();
+    setUnavailable(false);
     adminAccessService.getAccess(token, controller.signal).then((result) => {
       if (!cancelled) setAccess(result);
     }).catch((error: unknown) => {
@@ -47,13 +50,15 @@ export function AdminRouteGuard({ children }: { children: React.ReactNode }) {
         localStorage.removeItem("tge.accessToken");
         sessionStorage.removeItem("tge.accessToken");
         router.replace("/admin/login");
-      } else {
+      } else if (status === 403) {
         setDenied(true);
         router.replace("/portal");
+      } else {
+        setUnavailable(true);
       }
     });
     return () => { cancelled = true; controller.abort(); };
-  }, [router]);
+  }, [router, attempt]);
 
   const requiredPermission = routePermissions
     .filter(({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`))
@@ -73,7 +78,8 @@ export function AdminRouteGuard({ children }: { children: React.ReactNode }) {
   }
 
   if (!access) {
-    return <main className="grid min-h-[50vh] place-items-center text-sm text-[#52645A]">{denied ? t("adminAccessDenied") : t("checkingSession")}</main>;
+    if (unavailable) return <main className="grid min-h-[50vh] place-content-center gap-3 text-center text-sm text-[#52645A]"><p role="alert">{t("sessionCheckUnavailable")}</p><button type="button" className="underline" onClick={() => { setUnavailable(false); setAttempt((value) => value + 1); }}>{t("retry")}</button></main>;
+    return <main role={denied ? "alert" : "status"} className="grid min-h-[50vh] place-items-center text-sm text-[#52645A]">{denied ? t("adminAccessDenied") : t("checkingSession")}</main>;
   }
 
   return <AdminPortalShell permissions={access.permissions} roleName={access.roleName}>{children}</AdminPortalShell>;
