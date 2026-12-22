@@ -9,6 +9,10 @@ export interface PublicBusiness {
   name: string;
   description: string | null;
   address: string | null;
+  ownerName: string | null;
+  coOwnerName: string | null;
+  businessStage: "operating" | "developing_idea";
+  socialLinks: Array<{ platform: string; url: string }>;
   categories: PublicBusinessCategory[];
 }
 
@@ -39,7 +43,7 @@ const locale = () => typeof window !== "undefined" && window.localStorage.getIte
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object";
 const isNullableText = (value: unknown) => value === null || typeof value === "string";
 const isCategory = (value: unknown): value is PublicBusinessCategory => isRecord(value) && typeof value.id === "string" && typeof value.name === "string";
-const isBusiness = (value: unknown): value is PublicBusiness => isRecord(value) && typeof value.id === "string" && typeof value.slug === "string" && typeof value.name === "string" && isNullableText(value.description) && isNullableText(value.address) && Array.isArray(value.categories) && value.categories.every(isCategory);
+const isBusiness = (value: unknown): value is PublicBusiness => isRecord(value) && typeof value.id === "string" && typeof value.slug === "string" && typeof value.name === "string" && isNullableText(value.description) && isNullableText(value.address) && isNullableText(value.ownerName) && isNullableText(value.coOwnerName) && (value.businessStage === "operating" || value.businessStage === "developing_idea") && Array.isArray(value.socialLinks) && Array.isArray(value.categories) && value.categories.every(isCategory);
 
 async function readPublicData(response: Response): Promise<unknown> {
   const body: unknown = await response.json().catch(() => null);
