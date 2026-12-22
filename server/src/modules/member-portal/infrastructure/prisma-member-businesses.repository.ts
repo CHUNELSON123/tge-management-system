@@ -58,7 +58,7 @@ export class PrismaMemberBusinessesRepository implements MemberBusinessesReposit
     if (!member) return null;
     if (!id) {
       const eligibility = await this.eligibility(userId);
-      if (member.membershipStatus !== "active") throw new Error("ACTIVE_MEMBERSHIP_REQUIRED");
+      if (member.membershipStatus?.toLowerCase() !== "active") throw new Error("ACTIVE_MEMBERSHIP_REQUIRED");
       if (!eligibility.annualFeePaid) throw new Error("ANNUAL_MEMBERSHIP_FEE_REQUIRED");
     }
     const categoryCount = await this.database.businessCategory.count({ where: { id: { in: input.categoryIds } } });
@@ -66,7 +66,7 @@ export class PrismaMemberBusinessesRepository implements MemberBusinessesReposit
     const details = {
       name: input.name, nameFr: input.nameFr, description: input.description, descriptionFr: input.descriptionFr,
       coOwnerName: input.coOwnerName, businessStage: input.businessStage, address: input.address, addressFr: input.addressFr,
-      websiteUrl: input.websiteUrl, socialLinks: input.socialLinks, email: input.email, phone: input.phone,
+      websiteUrl: input.websiteUrl, socialLinks: input.socialLinks as never, email: input.email, phone: input.phone,
       ownerNamePublic: input.ownerNamePublic, descriptionPublic: input.descriptionPublic, addressPublic: input.addressPublic,
       websiteUrlPublic: input.websiteUrlPublic, socialLinksPublic: input.socialLinksPublic, emailPublic: input.emailPublic, phonePublic: input.phonePublic,
     };
