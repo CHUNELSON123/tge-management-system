@@ -1,9 +1,10 @@
-const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+// Render free services can take about a minute to wake after being idle.
+export const AUTH_REQUEST_TIMEOUT_MS = 90_000;
 
 export async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit = {},
-  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  timeoutMs = AUTH_REQUEST_TIMEOUT_MS,
   timeoutMessage = "The request timed out. Please try again.",
 ): Promise<Response> {
   const controller = new AbortController();

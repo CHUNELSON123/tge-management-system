@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./fetch-with-timeout";
+import { AUTH_REQUEST_TIMEOUT_MS, fetchWithTimeout } from "./fetch-with-timeout";
 
 import type {
   ActivateAccountRequest,
@@ -14,7 +14,7 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 function request(input: RequestInfo | URL, init?: RequestInit) {
-  return fetchWithTimeout(input, init, 15_000, "The authentication request timed out. Please try again.");
+  return fetchWithTimeout(input, init, AUTH_REQUEST_TIMEOUT_MS, "The authentication request timed out. Please try again.");
 }
 
 export class AuthRequestError extends Error {
