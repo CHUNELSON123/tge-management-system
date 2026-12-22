@@ -30,6 +30,8 @@ test("business review connects owner, administrator and public directory", async
   const ids: string[] = [];
   let businessId: string | undefined;
   let categoryId: string | undefined;
+  let feeId: string | undefined;
+  let chargeId: string | undefined;
   const app = express(); app.use(express.json());
   app.use("/auth", createAuthRouter(new LoginUseCase(new PrismaUserRepository(), new JwtService()), { sendEmail: async () => {} } as never));
   app.use("/admin", createAdminBusinessesRouter(new ManageAdminBusinessesUseCase(new PrismaAdminBusinessesRepository())));
@@ -47,13 +49,26 @@ test("business review connects owner, administrator and public directory", async
       tokens.push((await data<{ accessToken: string }>(await request("POST", "/auth/login", undefined, { email, password }), 200)).accessToken);
     }
     const [admin, owner, other] = tokens;
+    const ownerMember = await prisma.member.findUniqueOrThrow({ where: { userId: ids[1] }, select: { id: true } });
+    const fee = await prisma.feeDefinition.create({ data: { name: `Annual membership ${suffix}`, category: "membership", audience: "member", amountMinor: 25_000, currency: "CAD", programmeId: null, eventId: null, active: true } });
+    feeId = fee.id;
+    const charge = await prisma.memberCharge.create({ data: { feeId: fee.id, memberId: ownerMember.id, guestName: null, guestEmail: null, periodKey: String(new Date().getUTCFullYear()), feeName: fee.name, amountMinor: fee.amountMinor, currency: fee.currency, dueDate: null, createdByUserId: ids[0] } });
+    chargeId = charge.id;
+    await prisma.paymentRecord.create({ data: { chargeId: charge.id, kind: "manual", status: "confirmed", amountMinor: fee.amountMinor, currency: fee.currency, method: "cash", reference: `directory-payment-${suffix}`, paidAt: new Date(), recordedByUserId: ids[0] } });
+    const eligibility = await data<{ eligible: boolean }>(await request("GET", "/member/businesses/eligibility", owner), 200);
+    assert.equal(eligibility.eligible, true);
+    const unpaidEligibility = await data<{ eligible: boolean }>(await request("GET", "/member/businesses/eligibility", other), 200);
+    assert.equal(unpaidEligibility.eligible, false);
+    const unpaidInput = { name: `Unpaid ${suffix}`, nameFr: `Sans paiement ${suffix}`, coOwnerName: null, businessStage: "operating", description: null, descriptionFr: null, categoryIds: [], address: null, addressFr: null, websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true, emailPublic: true, phonePublic: true };
+    const blocked = await request("POST", "/member/businesses", other, unpaidInput);
+    assert.equal(blocked.status, 403);
     const createdCategory = await data<{ id: string; name: string }>(await request("POST", "/admin/businesses/categories", admin, { name: `Category ${suffix}` }), 201);
     categoryId = createdCategory.id;
     assert.equal(createdCategory.name, `Category ${suffix}`);
     const updatedCategory = await data<{ id: string; name: string }>(await request("PATCH", `/admin/businesses/categories/${createdCategory.id}`, admin, { name: `Updated ${suffix}` }), 200);
     assert.equal(updatedCategory.name, `Updated ${suffix}`);
     assert.equal((await request("POST", "/admin/businesses/categories", owner, { name: `Forbidden ${suffix}` })).status, 403);
-    const input = { name: `Directory ${suffix}`, description: "A business", categoryIds: [], address: "City", websiteUrl: null, email: null, phone: null };
+    const input = { name: `Directory ${suffix}`, nameFr: `Entreprise ${suffix}`, coOwnerName: "Co-owner", businessStage: "developing_idea", description: "A business", descriptionFr: "Une entreprise", categoryIds: [], address: "City", addressFr: "Ville", websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true, emailPublic: true, phonePublic: true };
     const created = await data<{ id: string; slug: string; publicationStatus: string }>(await request("POST", "/member/businesses", owner, input), 201); businessId = created.id;
     const publicDirectory = new PrismaPublicBusinessesRepository();
     assert.equal(created.publicationStatus, "pending_review");
@@ -76,6 +91,9 @@ test("business review connects owner, administrator and public directory", async
     server.close();
     if (businessId) { await prisma.businessReview.deleteMany({ where: { businessId } }); await prisma.businessCategoryAssignment.deleteMany({ where: { businessId } }); await prisma.business.deleteMany({ where: { id: businessId } }); }
     if (categoryId) await prisma.businessCategory.deleteMany({ where: { id: categoryId } });
+    if (chargeId) await prisma.paymentRecord.deleteMany({ where: { chargeId } });
+    if (chargeId) await prisma.memberCharge.deleteMany({ where: { id: chargeId } });
+    if (feeId) await prisma.feeDefinition.deleteMany({ where: { id: feeId } });
     await prisma.auditLog.deleteMany({ where: { actorUserId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     await prisma.$disconnect();

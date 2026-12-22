@@ -1,6 +1,7 @@
 import { raw, Router } from "express";
 import { z } from "zod";
 import { authenticate, type AuthenticatedRequest } from "../../../common/middleware/authenticate.middleware.js";
+import { GoogleTranslationError, GoogleTranslationService } from "../../../common/services/google-translation.service.js";
 import type { GetMemberDashboardUseCase } from "../application/get-member-dashboard.usecase.js";
 import type { GetMemberProfileUseCase } from "../application/get-member-profile.usecase.js";
 import type { MemberProfilePhotoUseCase } from "../application/member-profile-photo.usecase.js";
@@ -46,16 +47,38 @@ export function createMemberPortalRouter(
   getMemberMentorship: GetMemberMentorshipUseCase,
   getMemberResources: GetMemberResourcesUseCase,
   getMemberBusinesses: GetMemberBusinessesUseCase,
+  translationService = new GoogleTranslationService(),
 ): Router {
   const router = Router();
   const memberBusinessInputSchema = z.object({
     name: z.string().trim().min(1).max(250),
+    nameFr: z.string().trim().min(1).max(250),
+    coOwnerName: optionalText(200),
+    businessStage: z.enum(["operating", "developing_idea"]),
     description: optionalText(20000),
+    descriptionFr: optionalText(20000),
     categoryIds: z.array(z.string().uuid()).max(20).default([]),
     address: optionalText(1000),
+    addressFr: optionalText(1000),
     websiteUrl: z.string().trim().url().max(1000).refine((value) => value.startsWith("https://"), "Use an HTTPS website URL.").nullable().optional(),
+    socialLinks: z.array(z.object({ platform: z.string().trim().min(1).max(80), url: z.string().trim().url().max(1000).refine((value) => ["https:", "http:"].includes(new URL(value).protocol)) }).strict()).max(12).default([]),
     email: z.string().trim().email().max(255).nullable().optional(),
     phone: z.string().trim().max(30).nullable().optional(),
+    ownerNamePublic: z.boolean().default(true),
+    descriptionPublic: z.boolean().default(true),
+    addressPublic: z.boolean().default(true),
+    websiteUrlPublic: z.boolean().default(true),
+    socialLinksPublic: z.boolean().default(true),
+    emailPublic: z.boolean().default(true),
+    phonePublic: z.boolean().default(true),
+  }).strict().superRefine((value, context) => {
+    if (value.description?.trim() && !value.descriptionFr?.trim()) context.addIssue({ code: "custom", path: ["descriptionFr"], message: "Provide the French description." });
+    if (value.address?.trim() && !value.addressFr?.trim()) context.addIssue({ code: "custom", path: ["addressFr"], message: "Provide the French location." });
+  });
+  const businessTranslationSchema = z.object({
+    name: z.string().trim().min(1).max(250),
+    description: z.string().trim().max(20000).optional(),
+    address: z.string().trim().max(1000).optional(),
   }).strict();
 
   router.get("/mentorship", authenticate, async (req: AuthenticatedRequest, res) => {
@@ -97,6 +120,32 @@ export function createMemberPortalRouter(
     }
   });
 
+  router.get("/businesses/eligibility", authenticate, async (req: AuthenticatedRequest, res) => {
+    const actor = req.authenticatedUser;
+    if (!actor) { res.status(401).json({ message: "Authentication required." }); return; }
+    if (actor.roleName !== "Member") { res.status(403).json({ message: "Member access is required." }); return; }
+    try { res.status(200).json({ message: "Business listing eligibility loaded.", data: await getMemberBusinesses.eligibility(actor.userId) }); }
+    catch { res.status(503).json({ message: "Business listing eligibility is temporarily unavailable." }); }
+  });
+
+  router.post("/businesses/translate", authenticate, async (req: AuthenticatedRequest, res) => {
+    const actor = req.authenticatedUser;
+    if (!actor) { res.status(401).json({ message: "Authentication required." }); return; }
+    if (actor.roleName !== "Member") { res.status(403).json({ message: "Member access is required." }); return; }
+    const input = businessTranslationSchema.safeParse(req.body);
+    if (!input.success) { res.status(400).json({ message: "Business text is invalid for translation." }); return; }
+    try {
+      const source = [input.data.name, ...(input.data.description === undefined ? [] : [input.data.description]), ...(input.data.address === undefined ? [] : [input.data.address])];
+      const translated = await translationService.translateTexts(source);
+      let index = 1;
+      const data = { nameFr: translated[0], ...(input.data.description === undefined ? {} : { descriptionFr: translated[index++] }), ...(input.data.address === undefined ? {} : { addressFr: translated[index] }) };
+      res.json({ message: "French draft generated. Review it before saving.", data });
+    } catch (error) {
+      if (error instanceof GoogleTranslationError) { res.status(error.kind === "not-configured" ? 503 : 502).json({ message: error.kind === "not-configured" ? "Translation is not configured on the server." : "Translation is temporarily unavailable. Try again later." }); return; }
+      res.status(502).json({ message: "Translation is temporarily unavailable. Try again later." });
+    }
+  });
+
   router.get("/businesses/categories", authenticate, async (req: AuthenticatedRequest, res) => {
     if (req.authenticatedUser?.roleName !== "Member") { res.status(req.authenticatedUser ? 403 : 401).json({ message: "Member access is required." }); return; }
     try { res.status(200).json({ message: "Business categories loaded.", data: await getMemberBusinesses.categories() }); }
@@ -110,11 +159,16 @@ export function createMemberPortalRouter(
     const input = memberBusinessInputSchema.safeParse(req.body);
     if (!input.success) { res.status(400).json({ message: "Business details are invalid.", issues: input.error.flatten() }); return; }
     try {
-      const data = await getMemberBusinesses.save(actor.userId, { ...input.data, description: input.data.description ?? null, address: input.data.address ?? null, websiteUrl: input.data.websiteUrl ?? null, email: input.data.email ?? null, phone: input.data.phone ?? null, categoryIds: [...new Set(input.data.categoryIds)] });
+      const data = await getMemberBusinesses.save(actor.userId, { ...input.data,
+        coOwnerName: input.data.coOwnerName ?? null, description: input.data.description ?? null, descriptionFr: input.data.descriptionFr ?? null,
+        address: input.data.address ?? null, addressFr: input.data.addressFr ?? null, websiteUrl: input.data.websiteUrl ?? null,
+        email: input.data.email ?? null, phone: input.data.phone ?? null, categoryIds: [...new Set(input.data.categoryIds)],
+      });
       if (!data) { res.status(404).json({ message: "Member profile was not found." }); return; }
       res.status(201).json({ message: "Business submitted for review.", data });
     } catch (error) {
       if (error instanceof Error && error.message === "ACTIVE_MEMBERSHIP_REQUIRED") { res.status(403).json({ message: "An active membership is required to list a business." }); return; }
+      if (error instanceof Error && error.message === "ANNUAL_MEMBERSHIP_FEE_REQUIRED") { res.status(403).json({ message: "The current annual membership fee must be paid before listing a business." }); return; }
       if (error instanceof Error && error.message === "BUSINESS_CATEGORY_INVALID") { res.status(400).json({ message: "Choose valid business categories." }); return; }
       if (error instanceof Error && error.message === "BUSINESS_STATE_CHANGED") { res.status(409).json({ message: "This business changed while you were editing. Reload it before saving." }); return; }
       res.status(503).json({ message: "Business could not be saved." });
@@ -130,7 +184,7 @@ export function createMemberPortalRouter(
     if (!id.success) { res.status(404).json({ message: "Business not found." }); return; }
     if (!input.success) { res.status(400).json({ message: "Business details are invalid.", issues: input.error.flatten() }); return; }
     try {
-      const data = await getMemberBusinesses.save(actor.userId, { ...input.data, description: input.data.description ?? null, address: input.data.address ?? null, websiteUrl: input.data.websiteUrl ?? null, email: input.data.email ?? null, phone: input.data.phone ?? null, categoryIds: [...new Set(input.data.categoryIds)] }, id.data);
+      const data = await getMemberBusinesses.save(actor.userId, { ...input.data, coOwnerName: input.data.coOwnerName ?? null, description: input.data.description ?? null, descriptionFr: input.data.descriptionFr ?? null, address: input.data.address ?? null, addressFr: input.data.addressFr ?? null, websiteUrl: input.data.websiteUrl ?? null, email: input.data.email ?? null, phone: input.data.phone ?? null, categoryIds: [...new Set(input.data.categoryIds)] }, id.data);
       if (!data) { res.status(404).json({ message: "Business not found." }); return; }
       res.json({ message: "Business updated and submitted for review.", data });
     } catch (error) {

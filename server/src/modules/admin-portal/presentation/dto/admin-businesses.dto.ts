@@ -30,4 +30,9 @@ export const adminBusinessUpdateSchema = adminBusinessWriteSchema.omit({ memberI
 export const adminBusinessCategoryIdSchema = z.string().uuid();
 export const adminBusinessCategoryWriteSchema = z.object({
   name: z.string().trim().min(1).max(150),
+  nameFr: z.string().trim().max(150).nullable().optional(),
+}).strict();
+export const adminBusinessTrackingSchema = z.object({
+  entryType: z.enum(["referral", "growth", "outcome"]),
+  details: z.string().trim().min(1).max(5000),
 }).strict();
