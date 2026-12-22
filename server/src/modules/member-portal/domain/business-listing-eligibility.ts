@@ -12,7 +12,7 @@ export function hasPaidAnnualMembershipFee(charges: AnnualMembershipCharge[], ye
   const periodKey = String(year);
   const charge = charges.find((item) => {
     if (item.feeCategory !== "membership" || item.amountMinor !== ANNUAL_MEMBERSHIP_FEE_MINOR || item.periodKey !== periodKey) return false;
-    const paidMinor = item.payments.filter((payment) => payment.status === "confirmed" && !payment.voidedAt).reduce((sum, payment) => sum + payment.amountMinor, 0);
+    const paidMinor = item.payments.filter((payment) => payment.kind === "manual" && payment.status === "confirmed" && !payment.voidedAt).reduce((sum, payment) => sum + payment.amountMinor, 0);
     return paidMinor >= item.amountMinor;
   });
   return { paid: !!charge, currency: charge?.currency ?? null };
