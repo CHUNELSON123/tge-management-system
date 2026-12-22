@@ -11,6 +11,8 @@ import { sendRegistrationError } from "../../event-registration/presentation/mem
 import { WebsiteSettingsRepository } from "../infrastructure/website-settings.repository.js";
 import { EmailService } from "../../../common/services/email.service.js";
 
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
+
 const submissionBuckets = new Map<string, { startedAt: number; count: number }>();
 function allowSubmission(ip: string, kind: string): boolean {
   const now = Date.now();
@@ -38,6 +40,7 @@ export function createPublicPagesRouter(
   getPublicPage?: GetPublicPageUseCase,
   getOrganisation?: () => Promise<{ name: string; email: string; phone: string; address: string }>,
   subscribeOverride?: (email: string, source: string) => Promise<{ status: "subscribed" | "already-subscribed"; notificationSent?: boolean }>,
+  sendEmailOverride?: (input: { to: string; subject: string; html: string }) => Promise<void>,
 ): Router {
   const router = Router();
   const websiteSettings = new WebsiteSettingsRepository();
@@ -76,7 +79,19 @@ export function createPublicPagesRouter(
       res.status(429).json({ message: "Too many enquiries. Please try again later." });
       return;
     }
-    res.status(503).json({ message: "Contact enquiries are temporarily unavailable." });
+    if (!getOrganisation) { res.status(503).json({ message: "TGE contact details are temporarily unavailable." }); return; }
+    try {
+      const organisation = await getOrganisation();
+      if (!organisation.email) { res.status(503).json({ message: "TGE contact details are temporarily unavailable." }); return; }
+      const safeName = escapeHtml(name.trim());
+      const safeEmail = escapeHtml(email.trim());
+      const safeSubject = escapeHtml(subject.trim());
+      const safeMessage = escapeHtml(message.trim()).replace(/\r?\n/g, "<br>");
+      const html = `<p>A visitor sent a business directory enquiry to TGE.</p><p><strong>Visitor:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Subject:</strong> ${safeSubject}</p><p>${safeMessage}</p>`;
+      const sendEmail = sendEmailOverride ?? ((input) => new EmailService().sendEmail(input));
+      await sendEmail({ to: organisation.email, subject: `TGE website enquiry: ${subject.trim()}`, html });
+      res.status(201).json({ message: "Contact enquiry received.", data: { received: true } });
+    } catch { res.status(503).json({ message: "Contact enquiries are temporarily unavailable." }); }
   });
 
   router.post("/newsletter-subscriptions", async (req, res) => {
