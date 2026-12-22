@@ -120,14 +120,17 @@ test("public home previews route reads the existing database models", async () =
 test("public submissions validate requests and newsletter subscriptions report duplicates", async () => {
   const app = express();
   let subscribed = false;
+  const receivedEmails: Array<{ to: string; subject: string; html: string }> = [];
   app.use(express.json());
   app.use("/api/public", createPublicPagesRouter(
     { execute: async () => ({ programmes: [], events: [], businesses: [], news: [] }) } as never,
     { execute: async () => [] } as never,
     { execute: async () => ({ upcoming: [], past: [] }) } as never,
     { execute: async () => null } as never,
-    undefined, undefined, undefined, undefined,
+    undefined, undefined, undefined,
+    async () => ({ name: "TGE", email: "info@example.test", phone: "", address: "" }),
     async (email, source) => { assert.equal(email, "visitor@example.test"); assert.equal(source, "public-footer"); if (subscribed) return { status: "already-subscribed" }; subscribed = true; return { status: "subscribed", notificationSent: true }; },
+    async (email) => { receivedEmails.push(email); },
   ));
   const server = createServer(app);
   server.listen(0);
@@ -139,8 +142,10 @@ test("public submissions validate requests and newsletter subscriptions report d
     const invalidContact = await fetch(`${base}/contact-enquiries`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "A", email: "bad", subject: "", message: "x", consent: false }) });
     assert.equal(invalidContact.status, 400);
     const validContact = await fetch(`${base}/contact-enquiries`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Test Visitor", email: "visitor@example.test", subject: "Question", message: "A valid message", consent: true }) });
-    assert.equal(validContact.status, 503);
-    assert.match((await validContact.json()).message, /temporarily unavailable/i);
+    assert.equal(validContact.status, 201);
+    assert.deepEqual(await validContact.json(), { message: "Contact enquiry received.", data: { received: true } });
+    assert.equal(receivedEmails[0]?.to, "info@example.test");
+    assert.match(receivedEmails[0]?.html ?? "", /visitor@example\.test/);
     const invalidNewsletter = await fetch(`${base}/newsletter-subscriptions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "invalid" }) });
     assert.equal(invalidNewsletter.status, 400);
     const validNewsletter = await fetch(`${base}/newsletter-subscriptions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "visitor@example.test", source: "public-footer" }) });

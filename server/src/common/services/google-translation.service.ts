@@ -32,7 +32,8 @@ export class GoogleTranslationService {
     private readonly fetcher: typeof fetch = fetch,
   ) {}
 
-  async translateTexts(texts: string[]): Promise<string[]> {
+  async translateTexts(texts: string[], sourceLanguage: "en" | "fr" = "en", targetLanguage: "en" | "fr" = "fr"): Promise<string[]> {
+    if (sourceLanguage === targetLanguage) return texts;
     if (!this.apiKey) throw new GoogleTranslationError("not-configured");
     if (texts.length === 0) return [];
     const url = new URL("https://translation.googleapis.com/language/translate/v2");
@@ -42,7 +43,7 @@ export class GoogleTranslationService {
       response = await this.fetcher(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: texts, source: "en", target: "fr", format: "text" }),
+        body: JSON.stringify({ q: texts, source: sourceLanguage, target: targetLanguage, format: "text" }),
         signal: AbortSignal.timeout(15000),
       });
     } catch {

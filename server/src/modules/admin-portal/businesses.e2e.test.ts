@@ -32,18 +32,20 @@ test("business review connects owner, administrator and public directory", async
   let categoryId: string | undefined;
   let feeId: string | undefined;
   let chargeId: string | undefined;
+  let coOwnerChargeId: string | undefined;
   const app = express(); app.use(express.json());
   app.use("/auth", createAuthRouter(new LoginUseCase(new PrismaUserRepository(), new JwtService()), { sendEmail: async () => {} } as never));
   app.use("/admin", createAdminBusinessesRouter(new ManageAdminBusinessesUseCase(new PrismaAdminBusinessesRepository())));
-  app.use("/member", createMemberPortalRouter(null as never, null as never, null as never, null as never, null as never, null as never, null as never, new GetMemberBusinessesUseCase(new PrismaMemberBusinessesRepository())));
+  app.use("/member", createMemberPortalRouter(null as never, null as never, null as never, null as never, null as never, null as never, null as never, new GetMemberBusinessesUseCase(new PrismaMemberBusinessesRepository()), { translateTexts: async (texts: string[], source: "en" | "fr" = "en", target: "en" | "fr" = "fr") => source === target ? texts : texts.map((value) => `[${target}] ${value}`) } as never));
   const server = createServer(app); server.listen(0); await once(server, "listening");
   const address = server.address(); if (!address || typeof address === "string") throw new Error("No address");
   const request = (method: string, path: string, token?: string, body?: object) => fetch(`http://127.0.0.1:${address.port}${path}`, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = async <T>(response: Response, status: number): Promise<T> => { assert.equal(response.status, status, await response.clone().text()); return ((await response.json()) as { data: T }).data; };
   try {
     const tokens: string[] = [];
+    const emails = [0, 1, 2].map((index) => `directory-${index}-${suffix}@example.test`);
     for (const [index, role] of ["System Administrator", "Member", "Member"].entries()) {
-      const email = `directory-${index}-${suffix}@example.test`;
+      const email = emails[index];
       const user = await prisma.user.create({ data: { roleId: roleId(role), email, firstName: "Directory", lastName: "Test", passwordHash: hash, status: "ACTIVE", emailVerifiedAt: new Date() } }); ids.push(user.id);
       if (role === "Member") await prisma.member.create({ data: { userId: user.id, membershipStatus: "active" } });
       tokens.push((await data<{ accessToken: string }>(await request("POST", "/auth/login", undefined, { email, password }), 200)).accessToken);
@@ -59,7 +61,7 @@ test("business review connects owner, administrator and public directory", async
     assert.equal(eligibility.eligible, true);
     const unpaidEligibility = await data<{ eligible: boolean }>(await request("GET", "/member/businesses/eligibility", other), 200);
     assert.equal(unpaidEligibility.eligible, false);
-    const unpaidInput = { name: `Unpaid ${suffix}`, nameFr: `Sans paiement ${suffix}`, coOwnerName: null, businessStage: "operating", description: null, descriptionFr: null, categoryIds: [], address: null, addressFr: null, websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true, emailPublic: true, phonePublic: true };
+    const unpaidInput = { sourceLanguage: "en", name: `Unpaid ${suffix}`, coOwnerEmail: null, businessStage: "operating", description: null, categoryIds: [], city: "Quebec City", country: "Canada", websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true };
     const blocked = await request("POST", "/member/businesses", other, unpaidInput);
     assert.equal(blocked.status, 403);
     const createdCategory = await data<{ id: string; name: string }>(await request("POST", "/admin/businesses/categories", admin, { name: `Category ${suffix}`, nameFr: `Catégorie ${suffix}` }), 201);
@@ -68,7 +70,10 @@ test("business review connects owner, administrator and public directory", async
     const updatedCategory = await data<{ id: string; name: string }>(await request("PATCH", `/admin/businesses/categories/${createdCategory.id}`, admin, { name: `Updated ${suffix}`, nameFr: `Mise à jour ${suffix}` }), 200);
     assert.equal(updatedCategory.name, `Updated ${suffix}`);
     assert.equal((await request("POST", "/admin/businesses/categories", owner, { name: `Forbidden ${suffix}` })).status, 403);
-    const input = { name: `Directory ${suffix}`, nameFr: `Entreprise ${suffix}`, coOwnerName: "Co-owner", businessStage: "developing_idea", description: "A business", descriptionFr: "Une entreprise", categoryIds: [], address: "City", addressFr: "Ville", websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true, emailPublic: true, phonePublic: true };
+    const coOwnerCharge = await prisma.memberCharge.create({ data: { feeId: fee.id, memberId: (await prisma.member.findUniqueOrThrow({ where: { userId: ids[2] }, select: { id: true } })).id, guestName: null, guestEmail: null, periodKey: String(new Date().getUTCFullYear()), feeName: fee.name, amountMinor: fee.amountMinor, currency: fee.currency, dueDate: null, createdByUserId: ids[0] } });
+    coOwnerChargeId = coOwnerCharge.id;
+    await prisma.paymentRecord.create({ data: { chargeId: coOwnerCharge.id, kind: "manual", status: "confirmed", amountMinor: fee.amountMinor, currency: "CAD", method: "e-transfer", reference: `directory-co-owner-payment-${suffix}`, paidAt: new Date(), recordedByUserId: ids[0] } });
+    const input = { sourceLanguage: "en", name: `Directory ${suffix}`, coOwnerEmail: emails[2], businessStage: "developing_idea", description: "A business", categoryIds: [], city: "Quebec City", country: "Canada", websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true };
     const created = await data<{ id: string; slug: string; publicationStatus: string }>(await request("POST", "/member/businesses", owner, input), 201); businessId = created.id;
     const publicDirectory = new PrismaPublicBusinessesRepository();
     assert.equal(created.publicationStatus, "pending_review");
@@ -79,7 +84,7 @@ test("business review connects owner, administrator and public directory", async
     assert.equal(details.trackingEntries[0].entryType, "referral");
     const queue = await data<{ rows: Array<{ id: string }> }>(await request("GET", `/admin/businesses?status=pending_review&search=${suffix}`, admin), 200);
     assert.ok(queue.rows.some((row) => row.id === created.id));
-    assert.equal((await request("PATCH", `/member/businesses/${created.id}`, other, input)).status, 404);
+    assert.equal((await request("PATCH", `/member/businesses/${created.id}`, other, input)).status, 403);
     assert.equal((await request("POST", `/admin/businesses/${created.id}/review`, owner, { status: "approved" })).status, 403);
     await data(await request("POST", `/admin/businesses/${created.id}/review`, admin, { status: "rejected", reason: "Please add more detail." }), 200);
     assert.ok(await prisma.notification.findFirst({ where: { userId: ids[1], notificationType: "business", body: { contains: "Please add more detail." } } }));
@@ -89,13 +94,16 @@ test("business review connects owner, administrator and public directory", async
     own = await data(await request("GET", "/member/businesses", owner), 200); assert.equal(own[0].publicationStatus, "pending_review"); assert.equal(own[0].reviewReason, null);
     await data(await request("POST", `/admin/businesses/${created.id}/review`, admin, { status: "approved" }), 200);
     assert.equal((await publicDirectory.findApprovedBusinessBySlug(created.slug, "en"))?.description, "Added detail");
+    assert.equal((await publicDirectory.findApprovedBusinessBySlug(created.slug, "fr"))?.description, "[fr] Added detail");
     await data(await request("PATCH", `/member/businesses/${created.id}`, owner, { ...input, description: "New edit" }), 200);
     assert.equal(await publicDirectory.findApprovedBusinessBySlug(created.slug, "en"), null);
   } finally {
     server.close();
     if (businessId) { await prisma.businessReview.deleteMany({ where: { businessId } }); await prisma.businessCategoryAssignment.deleteMany({ where: { businessId } }); await prisma.business.deleteMany({ where: { id: businessId } }); }
     if (categoryId) await prisma.businessCategory.deleteMany({ where: { id: categoryId } });
+    if (coOwnerChargeId) await prisma.paymentRecord.deleteMany({ where: { chargeId: coOwnerChargeId } });
     if (chargeId) await prisma.paymentRecord.deleteMany({ where: { chargeId } });
+    if (coOwnerChargeId) await prisma.memberCharge.deleteMany({ where: { id: coOwnerChargeId } });
     if (chargeId) await prisma.memberCharge.deleteMany({ where: { id: chargeId } });
     if (feeId) await prisma.feeDefinition.deleteMany({ where: { id: feeId } });
     await prisma.auditLog.deleteMany({ where: { actorUserId: { in: ids } } });
