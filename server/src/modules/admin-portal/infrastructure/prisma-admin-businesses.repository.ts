@@ -105,7 +105,7 @@ export class PrismaAdminBusinessesRepository implements AdminBusinessRepository 
     if (!record) return null;
     return { ...mapBusiness(record), nameFr: record.nameFr, coOwnerName: record.coOwnerName, businessStage: record.businessStage, description: record.description, descriptionFr: record.descriptionFr, addressFr: record.addressFr, socialLinks: record.socialLinks ?? [], websiteUrl: record.websiteUrl, email: record.email, phone: record.phone, ownerNamePublic: record.ownerNamePublic, descriptionPublic: record.descriptionPublic, addressPublic: record.addressPublic, websiteUrlPublic: record.websiteUrlPublic, socialLinksPublic: record.socialLinksPublic, emailPublic: record.emailPublic, phonePublic: record.phonePublic,
       media: record.media.map((item) => ({ id: item.id, mediaType: item.mediaType, caption: item.caption, sortOrder: item.sortOrder })),
-      trackingEntries: record.trackingEntries.map((entry) => ({ id: entry.id, entryType: input.entryType, details: entry.details, createdAt: entry.createdAt.toISOString(), actorName: [entry.actor.firstName, entry.actor.lastName].filter(Boolean).join(" ") })),
+      trackingEntries: record.trackingEntries.map((entry) => ({ id: entry.id, entryType: entry.entryType as BusinessTrackingType, details: entry.details, createdAt: entry.createdAt.toISOString(), actorName: [entry.actor.firstName, entry.actor.lastName].filter(Boolean).join(" ") })),
       reviews: record.reviews.map((review) => ({ id: review.id, status: review.reviewStatus, reason: review.reviewComment, reviewedAt: review.reviewedAt?.toISOString() ?? review.createdAt.toISOString(), reviewerName: review.reviewer ? [review.reviewer.firstName, review.reviewer.lastName].filter(Boolean).join(" ") : "Former reviewer" })) };
   }
 
