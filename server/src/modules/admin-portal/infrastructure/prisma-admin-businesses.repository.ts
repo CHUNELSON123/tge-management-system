@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { AdminBusinessCategoryInput, AdminBusinessFilter, AdminBusinessRepository, AdminBusinessReviewInput, AdminBusinessUpdateInput, AdminBusinessWriteInput, BusinessTrackingInput, BusinessTrackingType } from "../domain/admin-businesses.repository.js";
 import { canReviewBusinessTransition } from "../domain/business-review-lifecycle.js";
 
-const summary = { id: true, memberId: true, name: true, slug: true, status: true, publicationStatus: true, city: true, country: true, coOwnerName: true, businessStage: true, createdAt: true,
+const summary = { id: true, memberId: true, name: true, slug: true, status: true, publicationStatus: true, city: true, country: true, cityFr: true, countryFr: true, coOwnerName: true, businessStage: true, createdAt: true,
   _count: { select: { directoryVisits: { where: { visitType: "profile" } } } },
   member: { select: { user: { select: { id: true, firstName: true, lastName: true, email: true } } } },
   categories: { orderBy: { category: { name: "asc" as const } }, select: { category: { select: { id: true, name: true } } } },

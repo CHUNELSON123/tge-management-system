@@ -67,11 +67,11 @@ export class PrismaMemberBusinessesRepository implements MemberBusinessesReposit
 
     let coOwner: { id: string; name: string } | null = null;
     if (input.coOwnerEmail) {
-      const coOwnerUser = await this.database.user.findUnique({ where: { email: input.coOwnerEmail.toLowerCase() }, select: { id: true, firstName: true, lastName: true, member: { select: { id: true } } } });
-      if (!coOwnerUser?.member || coOwnerUser.id === userId) throw new Error("CO_OWNER_ACTIVE_MEMBERSHIP_REQUIRED");
+      const coOwnerUser = await this.database.user.findUnique({ where: { email: input.coOwnerEmail.toLowerCase() }, select: { id: true, firstName: true, lastName: true, memberProfile: { select: { id: true } } } });
+      if (!coOwnerUser?.memberProfile || coOwnerUser.id === userId) throw new Error("CO_OWNER_ACTIVE_MEMBERSHIP_REQUIRED");
       const coOwnerEligibility = await this.eligibility(coOwnerUser.id);
       if (!coOwnerEligibility.eligible) throw new Error("CO_OWNER_ACTIVE_MEMBERSHIP_REQUIRED");
-      coOwner = { id: coOwnerUser.member.id, name: [coOwnerUser.firstName, coOwnerUser.lastName].filter(Boolean).join(" ") };
+      coOwner = { id: coOwnerUser.memberProfile.id, name: [coOwnerUser.firstName, coOwnerUser.lastName].filter(Boolean).join(" ") };
     }
 
     const categoryCount = await this.database.businessCategory.count({ where: { id: { in: input.categoryIds } } });

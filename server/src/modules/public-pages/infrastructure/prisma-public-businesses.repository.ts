@@ -7,7 +7,7 @@ const baseBusinessWhere = { status: ACTIVE_BUSINESS_STATUS, publicationStatus: A
 const summaryFields = {
   id: true, slug: true, name: true, nameFr: true, description: true, descriptionFr: true,
   city: true, country: true, cityFr: true, countryFr: true, coOwnerName: true, businessStage: true, socialLinks: true,
-  ownerNamePublic: true, descriptionPublic: true, addressPublic: true, socialLinksPublic: true,
+  ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true,
   member: { select: { user: { select: { firstName: true, lastName: true } } } },
   coOwnerMember: { select: { user: { select: { firstName: true, lastName: true } } } },
   categories: { select: { category: { select: { id: true, name: true, nameFr: true } } }, orderBy: { category: { name: "asc" } } },
