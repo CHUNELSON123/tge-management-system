@@ -72,7 +72,7 @@ test("business review connects owner, administrator and public directory", async
     assert.equal((await request("POST", "/admin/businesses/categories", owner, { name: `Forbidden ${suffix}` })).status, 403);
     const coOwnerCharge = await prisma.memberCharge.create({ data: { feeId: fee.id, memberId: (await prisma.member.findUniqueOrThrow({ where: { userId: ids[2] }, select: { id: true } })).id, guestName: null, guestEmail: null, periodKey: String(new Date().getUTCFullYear()), feeName: fee.name, amountMinor: fee.amountMinor, currency: fee.currency, dueDate: null, createdByUserId: ids[0] } });
     coOwnerChargeId = coOwnerCharge.id;
-    await prisma.paymentRecord.create({ data: { chargeId: coOwnerCharge.id, kind: "manual", status: "confirmed", amountMinor: fee.amountMinor, currency: "CAD", method: "e-transfer", reference: `directory-co-owner-payment-${suffix}`, paidAt: new Date(), recordedByUserId: ids[0] } });
+    await prisma.paymentRecord.create({ data: { chargeId: coOwnerCharge.id, kind: "online", status: "confirmed", amountMinor: fee.amountMinor, currency: "CAD", method: "bank_transfer", reference: `directory-co-owner-payment-${suffix}`, paidAt: new Date(), recordedByUserId: ids[0] } });
     const input = { sourceLanguage: "en", name: `Directory ${suffix}`, coOwnerEmail: emails[2], businessStage: "developing_idea", description: "A business", categoryIds: [], city: "Quebec City", country: "Canada", websiteUrl: null, socialLinks: [], email: null, phone: null, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true };
     const created = await data<{ id: string; slug: string; publicationStatus: string }>(await request("POST", "/member/businesses", owner, input), 201); businessId = created.id;
     const publicDirectory = new PrismaPublicBusinessesRepository();
@@ -84,7 +84,7 @@ test("business review connects owner, administrator and public directory", async
     assert.equal(details.trackingEntries[0].entryType, "referral");
     const queue = await data<{ rows: Array<{ id: string }> }>(await request("GET", `/admin/businesses?status=pending_review&search=${suffix}`, admin), 200);
     assert.ok(queue.rows.some((row) => row.id === created.id));
-    assert.equal((await request("PATCH", `/member/businesses/${created.id}`, other, input)).status, 404);
+    assert.equal((await request("PATCH", `/member/businesses/${created.id}`, other, input)).status, 403);
     assert.equal((await request("POST", `/admin/businesses/${created.id}/review`, owner, { status: "approved" })).status, 403);
     await data(await request("POST", `/admin/businesses/${created.id}/review`, admin, { status: "rejected", reason: "Please add more detail." }), 200);
     assert.ok(await prisma.notification.findFirst({ where: { userId: ids[1], notificationType: "business", body: { contains: "Please add more detail." } } }));

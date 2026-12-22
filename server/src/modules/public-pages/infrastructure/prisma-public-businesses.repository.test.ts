@@ -73,14 +73,14 @@ test("business details hide direct contact fields, use city and country, and rec
   assert.equal(detail?.address, "Quebec City, Canada");
   assert.equal(detail?.email, null);
   assert.equal(detail?.phone, null);
-  assert.equal(detail?.websiteUrl, record.websiteUrl);
+  assert.equal(detail?.websiteUrl, "https://example.org/");
   assert.deepEqual(database.visits, [{ businessId: record.id, visitType: "profile" }]);
 });
 
 test("expired membership hides its approved business profile", async () => {
   const database = makeDatabase({
     member: { findMany: async () => [{ ...paidMember, membershipStatus: "expired" }] },
-    business: { findFirst: async () => null },
+    business: { findFirst: async () => { throw new Error("must not query a public business after eligibility fails"); } },
   });
   const result = await new PrismaPublicBusinessesRepository(database as never).findApprovedBusinessBySlug(record.slug, "en");
   assert.equal(result, null);
