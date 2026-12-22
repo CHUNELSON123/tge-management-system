@@ -51,9 +51,6 @@ export function useLogin() {
 
     try {
       const result = await authService.login({ email, password });
-      // Confirm the protected API accepts the token before reporting success
-      // or navigating; otherwise login and the portal can redirect in a loop.
-      await authService.getSession(result.data.accessToken);
       if (remember) {
         localStorage.setItem("tge.accessToken", result.data.accessToken);
         sessionStorage.removeItem("tge.accessToken");

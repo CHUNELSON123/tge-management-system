@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch-with-timeout.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { authService, AuthRequestError } from "./auth.service.js";
@@ -18,4 +19,17 @@ test("session errors preserve status so outages are not treated as expired crede
   globalThis.fetch = async () => new Response("unavailable", { status: 503 });
   try { await assert.rejects(authService.getSession("token"), (error: unknown) => error instanceof AuthRequestError && error.status === 503); }
   finally { globalThis.fetch = original; }
+});
+
+
+test("bounded API requests fail with a retryable timeout instead of staying pending", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (_input, init) => await new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+  });
+  try {
+    await assert.rejects(fetchWithTimeout("/api/test", {}, 5, "Timed out."), /Timed out/);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

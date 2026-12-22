@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch-with-timeout";
 
 import type {
   ActivateAccountRequest,
@@ -11,6 +12,10 @@ import type {
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+function request(input: RequestInfo | URL, init?: RequestInit) {
+  return fetchWithTimeout(input, init, 15_000, "The authentication request timed out. Please try again.");
+}
 
 export class AuthRequestError extends Error {
   constructor(message: string, readonly status: number) { super(message); this.name = "AuthRequestError"; }
@@ -48,7 +53,7 @@ export const authService = {
   async activateAccount(
     payload: ActivateAccountRequest,
   ): Promise<AuthApiResponse> {
-    const response = await fetch(
+    const response = await request(
       `${API_URL}/api/membership-applications/activate`,
       {
         method: "POST",
@@ -64,7 +69,7 @@ export const authService = {
   },
 
   async login(payload: LoginRequest): Promise<LoginApiResponse> {
-    const response = await fetch(`${API_URL}/api/auth/login`, {
+    const response = await request(`${API_URL}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -87,7 +92,7 @@ export const authService = {
   },
 
   async getSession(accessToken: string): Promise<AuthenticatedSessionResponse> {
-    const response = await fetch(`${API_URL}/api/auth/session`, {
+    const response = await request(`${API_URL}/api/auth/session`, {
       method: "GET",
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
@@ -100,7 +105,7 @@ export const authService = {
   },
 
   async logout(accessToken: string): Promise<void> {
-    const response = await fetch(`${API_URL}/api/auth/logout`, {
+    const response = await request(`${API_URL}/api/auth/logout`, {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -108,17 +113,17 @@ export const authService = {
   },
 
   async requestPasswordRecovery(payload: PasswordRecoveryRequest): Promise<{ message: string }> {
-    const response = await fetch(`${API_URL}/api/auth/password/recovery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const response = await request(`${API_URL}/api/auth/password/recovery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     return parseResponse(response, "Unable to process the request.");
   },
 
   async resetPassword(payload: PasswordResetRequest): Promise<{ message: string }> {
-    const response = await fetch(`${API_URL}/api/auth/password/reset`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const response = await request(`${API_URL}/api/auth/password/reset`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     return parseResponse(response, "Unable to reset the password.");
   },
 
   async changePassword(accessToken: string, payload: { currentPassword: string; newPassword: string }): Promise<{ message: string }> {
-    const response = await fetch(`${API_URL}/api/auth/password/change`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(payload) });
+    const response = await request(`${API_URL}/api/auth/password/change`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(payload) });
     return parseResponse(response, "Unable to change the password.");
   },
 };
