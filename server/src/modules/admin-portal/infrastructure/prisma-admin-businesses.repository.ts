@@ -1,6 +1,6 @@
 import { prisma } from "../../../infrastructure/database/prisma-client.js";
 import { randomUUID } from "node:crypto";
-import type { AdminBusinessCategoryInput, AdminBusinessFilter, AdminBusinessRepository, AdminBusinessReviewInput, AdminBusinessUpdateInput, AdminBusinessWriteInput, BusinessTrackingInput } from "../domain/admin-businesses.repository.js";
+import type { AdminBusinessCategoryInput, AdminBusinessFilter, AdminBusinessRepository, AdminBusinessReviewInput, AdminBusinessUpdateInput, AdminBusinessWriteInput, BusinessTrackingInput, BusinessTrackingType } from "../domain/admin-businesses.repository.js";
 import { canReviewBusinessTransition } from "../domain/business-review-lifecycle.js";
 
 const summary = { id: true, memberId: true, name: true, slug: true, status: true, publicationStatus: true, address: true, coOwnerName: true, businessStage: true, createdAt: true,
