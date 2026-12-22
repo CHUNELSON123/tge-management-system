@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { BriefcaseBusiness, Building2, ClipboardCheck, Clock3, ExternalLink, Lightbulb, Plus, TrendingUp, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/modules/i18n/language-provider";
 import { useMemberBusinesses } from "../hooks/use-member-businesses";
-import { getMemberBusinessCategories, getMemberBusinessEligibility, saveMemberBusiness, translateMemberBusiness } from "../services/member-businesses.service";
+import { getMemberBusinessCategories, getMemberBusinessEligibility, saveMemberBusiness } from "../services/member-businesses.service";
 import type { BusinessSocialLink, MemberBusiness, MemberBusinessCategory, MemberBusinessInput } from "../types/member-businesses.types";
 
 export function MemberBusinessesPage() {
@@ -75,101 +75,66 @@ export function MemberBusinessesPage() {
 
 function MemberBusinessForm({ locale, business, onCancel, onSaved }: { locale: string; business: MemberBusiness | null; onCancel: () => void; onSaved: () => void }) {
   const french = locale === "fr";
+  const [sourceLanguage, setSourceLanguage] = useState<"en" | "fr">(french ? "fr" : "en");
   const [categories, setCategories] = useState<MemberBusinessCategory[]>([]);
   const [selected, setSelected] = useState<string[]>(business?.categoryAssignments.map((item) => item.id) ?? []);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [translating, setTranslating] = useState(false);
-  const [name, setName] = useState(business?.name ?? "");
-  const [nameFr, setNameFr] = useState(business?.nameFr ?? "");
-  const [coOwnerName, setCoOwnerName] = useState(business?.coOwnerName ?? "");
+  const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [name, setName] = useState(business ? (french ? business.nameFr ?? business.name : business.name) : "");
+  const [coOwnerEmail, setCoOwnerEmail] = useState(business?.coOwnerEmail ?? "");
   const [businessStage, setBusinessStage] = useState<"operating" | "developing_idea">(business?.businessStage ?? "operating");
-  const [description, setDescription] = useState(business?.description ?? "");
-  const [descriptionFr, setDescriptionFr] = useState(business?.descriptionFr ?? "");
-  const [address, setAddress] = useState(business?.address ?? "");
-  const [addressFr, setAddressFr] = useState(business?.addressFr ?? "");
+  const [description, setDescription] = useState(business ? (french ? business.descriptionFr ?? business.description ?? "" : business.description ?? "") : "");
+  const [city, setCity] = useState(business ? (french ? business.cityFr ?? business.city ?? "" : business.city ?? "") : "");
+  const [country, setCountry] = useState(business ? (french ? business.countryFr ?? business.country ?? "" : business.country ?? "") : "");
   const [websiteUrl, setWebsiteUrl] = useState(business?.websiteUrl ?? "");
   const [email, setEmail] = useState(business?.email ?? "");
   const [phone, setPhone] = useState(business?.phone ?? "");
   const [socialLinks, setSocialLinks] = useState<BusinessSocialLink[]>(business?.socialLinks ?? []);
-  const [visibility, setVisibility] = useState({
-    ownerNamePublic: business?.ownerNamePublic ?? true, descriptionPublic: business?.descriptionPublic ?? true,
-    addressPublic: business?.addressPublic ?? true, websiteUrlPublic: business?.websiteUrlPublic ?? true,
-    socialLinksPublic: business?.socialLinksPublic ?? true, emailPublic: business?.emailPublic ?? true, phonePublic: business?.phonePublic ?? true,
-  });
+  const [visibility, setVisibility] = useState({ ownerNamePublic: business?.ownerNamePublic ?? true, descriptionPublic: business?.descriptionPublic ?? true, addressPublic: business?.addressPublic ?? true, websiteUrlPublic: business?.websiteUrlPublic ?? true, socialLinksPublic: business?.socialLinksPublic ?? true });
   useEffect(() => {
-    const controller = new AbortController();
-    const accessToken = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken") ?? "";
-    void getMemberBusinessCategories(accessToken, controller.signal).then(setCategories).catch((reason: unknown) => {
-      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Categories are unavailable.");
-    });
+    const controller = new AbortController(); const token = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken") ?? "";
+    void getMemberBusinessCategories(token, controller.signal).then(setCategories).catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Categories are unavailable."); });
     return () => controller.abort();
   }, []);
-  function setPublic(key: keyof typeof visibility, value: boolean) { setVisibility((current) => ({ ...current, [key]: value })); }
   function addSocialLink() { setSocialLinks((current) => [...current, { platform: "", url: "" }]); }
-  function updateSocialLink(index: number, key: keyof BusinessSocialLink, value: string) {
-    setSocialLinks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item));
-  }
-  async function translate() {
-    if (!name.trim()) { setError(french ? "Saisissez d’abord le nom de l’entreprise." : "Enter the business name before translating."); return; }
-    setTranslating(true); setError("");
-    try {
-      const accessToken = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken") ?? "";
-      const result = await translateMemberBusiness(accessToken, { name: name.trim(), ...(description.trim() ? { description: description.trim() } : {}), ...(address.trim() ? { address: address.trim() } : {}) });
-      setNameFr(result.nameFr);
-      if (result.descriptionFr !== undefined) setDescriptionFr(result.descriptionFr);
-      if (result.addressFr !== undefined) setAddressFr(result.addressFr);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Translation is unavailable."); }
-    finally { setTranslating(false); }
-  }
+  function updateSocialLink(index: number, key: keyof BusinessSocialLink, value: string) { setSocialLinks((current) => current.map((item, i) => i === index ? { ...item, [key]: value } : item)); }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     const input: MemberBusinessInput = {
-      name: name.trim(), nameFr: nameFr.trim(), coOwnerName: coOwnerName.trim() || null, businessStage,
-      description: description.trim() || null, descriptionFr: descriptionFr.trim() || null, categoryIds: selected,
-      address: address.trim() || null, addressFr: addressFr.trim() || null, websiteUrl: websiteUrl.trim() || null,
+      sourceLanguage, name: name.trim(), coOwnerEmail: coOwnerEmail.trim() || null, businessStage, description: description.trim() || null,
+      categoryIds: selected, city: city.trim(), country: country.trim(), websiteUrl: websiteUrl.trim() || null,
       socialLinks: socialLinks.filter((item) => item.platform.trim() && item.url.trim()).map((item) => ({ platform: item.platform.trim(), url: item.url.trim() })),
       email: email.trim() || null, phone: phone.trim() || null, ...visibility,
     };
-    try {
-      const accessToken = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken") ?? "";
-      await saveMemberBusiness(accessToken, input, business?.id);
-      onSaved();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Business could not be saved."); }
+    try { const token = localStorage.getItem("tge.accessToken") ?? sessionStorage.getItem("tge.accessToken") ?? ""; await saveMemberBusiness(token, input, business?.id); onSaved(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : (french ? "L’entreprise n’a pas pu être enregistrée." : "Business could not be saved.")); }
     finally { setBusy(false); }
   }
   const visibilityLabels = french
-    ? [["ownerNamePublic", "Afficher le nom du propriétaire"], ["descriptionPublic", "Afficher la description"], ["addressPublic", "Afficher l’emplacement"], ["websiteUrlPublic", "Afficher le site web"], ["socialLinksPublic", "Afficher les réseaux sociaux"], ["emailPublic", "Afficher le courriel"], ["phonePublic", "Afficher le téléphone"]] as const
-    : [["ownerNamePublic", "Show owner name"], ["descriptionPublic", "Show description"], ["addressPublic", "Show location"], ["websiteUrlPublic", "Show website"], ["socialLinksPublic", "Show social handles"], ["emailPublic", "Show email"], ["phonePublic", "Show phone"]] as const;
-  const labelClass = "block text-sm font-semibold";
-  const inputClass = "mt-1 min-h-11 w-full rounded-md border border-slate-300 px-3";
+    ? [["ownerNamePublic", "Afficher le nom du propriétaire"], ["descriptionPublic", "Afficher la description"], ["addressPublic", "Afficher la ville et le pays"], ["websiteUrlPublic", "Afficher le site web"], ["socialLinksPublic", "Afficher les réseaux sociaux"]] as const
+    : [["ownerNamePublic", "Show owner name"], ["descriptionPublic", "Show description"], ["addressPublic", "Show city and country"], ["websiteUrlPublic", "Show website"], ["socialLinksPublic", "Show social handles"]] as const;
+  const labelClass = "block text-sm font-semibold", inputClass = "mt-1 min-h-11 w-full rounded-md border border-slate-300 px-3";
   return <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 sm:items-center sm:p-5">
     <form onSubmit={submit} className="max-h-[92dvh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6">
-      <div><h2 className="text-xl font-bold">{business ? french ? "Modifier l’entreprise" : "Edit Business" : french ? "Ajouter une entreprise" : "Add Business"}</h2><p className="mt-1 text-sm text-slate-600">{french ? "Les modifications seront envoyées à l’administrateur pour examen." : "Every submission and edit is sent to an administrator for review."}</p></div>
+      <div><h2 className="text-xl font-bold">{business ? french ? "Modifier l’entreprise" : "Edit Business" : french ? "Ajouter une entreprise" : "Add Business"}</h2><p className="mt-1 text-sm text-slate-600">{french ? "Saisissez les renseignements dans la langue de votre choix. Le système traduira l’autre version avant l’examen." : "Enter your information in either language. The system will translate the other version before review."}</p></div>
       {error && <p role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className={labelClass}>{french ? "Nom de l’entreprise (anglais)" : "Business name (English)"}<input required maxLength={250} value={name} onChange={(event) => setName(event.target.value)} className={inputClass}/></label>
-        <label className={labelClass}>{french ? "Nom de l’entreprise (français)" : "Business name (French)"}<input required maxLength={250} value={nameFr} onChange={(event) => setNameFr(event.target.value)} className={inputClass}/></label>
-        <label className={labelClass}>{french ? "Nom du copropriétaire (facultatif)" : "Co-owner name (optional)"}<input maxLength={200} value={coOwnerName} onChange={(event) => setCoOwnerName(event.target.value)} className={inputClass}/></label>
+        <label className={labelClass}>{french ? "Langue de saisie" : "Language to submit"}<select value={sourceLanguage} onChange={(event) => setSourceLanguage(event.target.value as "en" | "fr")} className={inputClass}><option value="en">English</option><option value="fr">Français</option></select></label>
+        <label className={labelClass}>{sourceLanguage === "fr" ? "Nom de l’entreprise" : "Business name"}<input required maxLength={250} value={name} onChange={(event) => setName(event.target.value)} className={inputClass}/></label>
+        <label className={labelClass}>{french ? "Courriel TGE du copropriétaire (facultatif)" : "Co-owner TGE member email (optional)"}<input type="email" maxLength={255} value={coOwnerEmail} onChange={(event) => setCoOwnerEmail(event.target.value)} className={inputClass}/><span className="mt-1 block text-xs font-normal text-slate-600">{french ? "Le copropriétaire doit avoir une adhésion active et payée. Le propriétaire principal gère le profil." : "The co-owner must have an active, paid membership. The primary owner manages the listing."}</span></label>
         <label className={labelClass}>{french ? "État de l’entreprise" : "Business stage"}<select value={businessStage} onChange={(event) => setBusinessStage(event.target.value as typeof businessStage)} className={inputClass}><option value="operating">{french ? "Entreprise en activité" : "Operating business"}</option><option value="developing_idea">{french ? "Idée déjà en développement" : "Business idea already in development"}</option></select></label>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{french ? "Description (anglais et français)" : "Description (English and French)"}</h3><button type="button" disabled={translating} onClick={() => void translate()} className="min-h-9 rounded-md border border-emerald-700 px-3 text-xs font-semibold text-emerald-800 disabled:opacity-50">{translating ? (french ? "Traduction…" : "Translating…") : (french ? "Traduire de l’anglais vers le français" : "Translate English to French")}</button></div>
-      <div className="grid gap-3 sm:grid-cols-2"><label className={labelClass}>{french ? "Description (anglais)" : "Description (English)"}<textarea maxLength={20000} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 min-h-24 w-full rounded-md border border-slate-300 p-3"/></label><label className={labelClass}>{french ? "Description (français)" : "Description (French)"}<textarea maxLength={20000} value={descriptionFr} onChange={(event) => setDescriptionFr(event.target.value)} className="mt-1 min-h-24 w-full rounded-md border border-slate-300 p-3"/></label></div>
-      <fieldset><legend className="text-sm font-semibold">{french ? "Catégories" : "Categories"}</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{categories.map((category) => <label key={category.id} className="flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm"><input type="checkbox" checked={selected.includes(category.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, category.id] : current.filter((id) => id !== category.id))}/>{category.name}</label>)}</div>{!categories.length && <p className="mt-1 text-xs text-slate-500">{french ? "Aucune catégorie disponible pour le moment; vous pouvez envoyer le profil sans catégorie." : "No categories have been configured yet; you can submit without one."}</p>}</fieldset>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className={labelClass}>{french ? "Emplacement (anglais)" : "Location (English)"}<input maxLength={1000} value={address} onChange={(event) => setAddress(event.target.value)} className={inputClass}/></label>
-        <label className={labelClass}>{french ? "Emplacement (français)" : "Location (French)"}<input maxLength={1000} value={addressFr} onChange={(event) => setAddressFr(event.target.value)} className={inputClass}/></label>
+      <label className={labelClass}>{sourceLanguage === "fr" ? "Description" : "Description"}<textarea maxLength={20000} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 min-h-24 w-full rounded-md border border-slate-300 p-3"/></label>
+      <fieldset><legend className="text-sm font-semibold">{french ? "Catégories" : "Categories"}</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{categories.map((category) => <label key={category.id} className="flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm"><input type="checkbox" checked={selected.includes(category.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, category.id] : current.filter((id) => id !== category.id))}/>{french ? category.nameFr || category.name : category.name}</label>)}</div>{!categories.length && <p className="mt-1 text-xs text-slate-500">{french ? "Aucune catégorie disponible; vous pouvez envoyer le profil sans catégorie." : "No categories configured; you can submit without one."}</p>}</fieldset>
+      <div className="grid gap-3 sm:grid-cols-2"><label className={labelClass}>{sourceLanguage === "fr" ? "Ville" : "City"}<input required maxLength={150} value={city} onChange={(event) => setCity(event.target.value)} className={inputClass}/></label><label className={labelClass}>{sourceLanguage === "fr" ? "Pays" : "Country"}<input required maxLength={150} value={country} onChange={(event) => setCountry(event.target.value)} className={inputClass}/></label>
         <label className={labelClass}>{french ? "Site web (HTTPS)" : "Website (HTTPS)"}<input type="url" pattern="https://.*" maxLength={1000} value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} className={inputClass}/></label>
-        <label className={labelClass}>{french ? "Courriel de l’entreprise" : "Business email"}<input type="email" maxLength={255} value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass}/></label>
-        <label className={labelClass}>{french ? "Téléphone de l’entreprise" : "Business phone"}<input maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} className={inputClass}/></label>
       </div>
-      <fieldset className="rounded-md border border-slate-200 p-3"><legend className="px-1 text-sm font-semibold">{french ? "Réseaux sociaux" : "Social handles"}</legend>{socialLinks.map((link, index) => <div key={index} className="mt-2 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><label className="text-xs">{french ? "Plateforme" : "Platform"}<input required maxLength={80} value={link.platform} onChange={(event) => updateSocialLink(index, "platform", event.target.value)} className={inputClass}/></label><label className="text-xs">URL<input required type="url" value={link.url} onChange={(event) => updateSocialLink(index, "url", event.target.value)} className={inputClass}/></label><button type="button" onClick={() => setSocialLinks((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="mt-5 min-h-10 rounded-md border px-3 text-sm">{french ? "Retirer" : "Remove"}</button></div>)}<button type="button" disabled={socialLinks.length >= 12} onClick={addSocialLink} className="mt-2 min-h-9 rounded-md border px-3 text-xs font-semibold disabled:opacity-50">{french ? "Ajouter un réseau social" : "Add social handle"}</button></fieldset>
-      <fieldset className="rounded-md border border-slate-200 p-3"><legend className="px-1 text-sm font-semibold">{french ? "Informations publiques" : "Public information"}</legend><p className="mb-2 text-xs text-slate-600">{french ? "Décidez quelles informations apparaissent sur le profil public." : "Choose which information appears on the public profile."}</p><div className="grid gap-2 sm:grid-cols-2">{visibilityLabels.map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={visibility[key]} onChange={(event) => setPublic(key, event.target.checked)}/>{label}</label>)}</div></fieldset>
-      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end"><button type="button" onClick={onCancel} className="min-h-11 rounded-md border px-4 text-sm font-semibold">{french ? "Annuler" : "Cancel"}</button><button disabled={busy} className="min-h-11 rounded-md bg-[#006B3B] px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? (french ? "Enregistrement…" : "Saving…") : business ? (french ? "Enregistrer et envoyer" : "Save and Submit") : (french ? "Envoyer pour examen" : "Submit for Review")}</button></div>
+      <div className="grid gap-3 sm:grid-cols-2"><label className={labelClass}>{french ? "Courriel privé pour TGE" : "Private email for TGE"}<input type="email" maxLength={255} value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass}/></label><label className={labelClass}>{french ? "Téléphone privé pour TGE" : "Private phone for TGE"}<input maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} className={inputClass}/></label></div>
+      <fieldset className="rounded-md border border-slate-200 p-3"><legend className="px-1 text-sm font-semibold">{french ? "Réseaux sociaux" : "Social handles"}</legend>{socialLinks.map((link, index) => <div key={index} className="mt-2 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><label className="text-xs">{french ? "Plateforme" : "Platform"}<input required maxLength={80} value={link.platform} onChange={(event) => updateSocialLink(index, "platform", event.target.value)} className={inputClass}/></label><label className="text-xs">URL<input required type="url" value={link.url} onChange={(event) => updateSocialLink(index, "url", event.target.value)} className={inputClass}/></label><button type="button" onClick={() => setSocialLinks((current) => current.filter((_, i) => i !== index))} className="mt-5 min-h-10 rounded-md border px-3 text-sm">{french ? "Retirer" : "Remove"}</button></div>)}<button type="button" disabled={socialLinks.length >= 12} onClick={addSocialLink} className="mt-2 min-h-9 rounded-md border px-3 text-xs font-semibold disabled:opacity-50">{french ? "Ajouter un réseau social" : "Add social handle"}</button></fieldset>
+      <fieldset className="rounded-md border border-slate-200 p-3"><legend className="px-1 text-sm font-semibold">{french ? "Informations publiques" : "Public information"}</legend><p className="mb-2 text-xs text-slate-600">{french ? "Choisissez ce qui apparaît sur le profil public. Les visiteurs envoient leurs demandes à TGE." : "Choose what appears on the public profile. Visitor enquiries go to TGE."}</p><div className="grid gap-2 sm:grid-cols-2">{visibilityLabels.map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={visibility[key]} onChange={(event) => setVisibility((current) => ({ ...current, [key]: event.target.checked }))}/>{label}</label>)}</div></fieldset>
+      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end"><button type="button" onClick={onCancel} className="min-h-11 rounded-md border px-4 text-sm font-semibold">{french ? "Annuler" : "Cancel"}</button><button disabled={busy} className="min-h-11 rounded-md bg-[#006B3B] px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? (french ? "Traduction et enregistrement…" : "Translating and saving…") : business ? (french ? "Enregistrer et envoyer" : "Save and submit") : (french ? "Envoyer pour examen" : "Submit for review")}</button></div>
     </form>
   </div>;
 }
-
 function MetricCard({ icon: Icon, label, value, color }: { icon: LucideIcon; label: string; value: number; color: "green" | "blue" | "purple" | "amber" }) {
   const colors = {
     green: "bg-[#F1F8F3] text-[#087443]",

@@ -9,6 +9,11 @@ model Business {
   nameFr            String?  @map("name_fr") @db.VarChar(250)
   descriptionFr     String?  @map("description_fr") @db.Text
   coOwnerName       String?  @map("co_owner_name") @db.VarChar(200)
+  coOwnerMemberId   String?  @map("co_owner_member_id") @db.Uuid
+  city              String?  @db.VarChar(150)
+  country           String?  @db.VarChar(150)
+  cityFr            String?  @map("city_fr") @db.VarChar(150)
+  countryFr         String?  @map("country_fr") @db.VarChar(150)
   businessStage     String   @default("operating") @map("business_stage") @db.VarChar(40)
   logoStorageKey    String?  @map("logo_storage_key") @db.VarChar(500)
   websiteUrl        String?  @map("website_url") @db.VarChar(1000)
@@ -30,6 +35,8 @@ model Business {
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   member     Member                       @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  coOwnerMember Member?                    @relation("BusinessCoOwner", fields: [coOwnerMemberId], references: [id], onDelete: SetNull)
+  directoryVisits BusinessDirectoryVisit[]
   categories BusinessCategoryAssignment[]
   reviews    BusinessReview[]
   media      BusinessMedia[]
@@ -110,4 +117,17 @@ model BusinessTrackingEntry {
   @@index([businessId, createdAt])
   @@index([actorUserId])
   @@map("business_tracking_entries")
+}
+
+model BusinessDirectoryVisit {
+  id        String   @id @default(uuid()) @db.Uuid
+  businessId String? @map("business_id") @db.Uuid
+  visitType String   @map("visit_type") @db.VarChar(20)
+  visitedAt DateTime @default(now()) @map("visited_at") @db.Timestamptz(6)
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, visitedAt])
+  @@index([visitType, visitedAt])
+  @@map("business_directory_visits")
 }

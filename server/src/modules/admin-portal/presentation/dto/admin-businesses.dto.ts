@@ -20,7 +20,7 @@ export const adminBusinessWriteSchema = z.object({
   name: z.string().trim().min(1).max(250),
   description: z.string().trim().max(20000).nullable().optional(),
   categoryIds: z.array(z.string().uuid()).max(20).default([]),
-  address: z.string().trim().max(1000).nullable().optional(),
+  address: z.string().trim().max(301).refine((value) => !value || value.split(",").length === 2 && value.split(",").every((part) => part.trim().length > 0 && part.trim().length <= 150), "Enter city and country, separated by a comma.").nullable().optional(),
   websiteUrl: z.string().trim().url().max(1000).refine((value) => value.startsWith("https://"), "Use an HTTPS website URL.").nullable().optional(),
   email: z.string().trim().email().max(255).nullable().optional(),
   phone: z.string().trim().max(30).nullable().optional(),

@@ -173,6 +173,7 @@ model Member {
   mentorAssignments   MentorAssignment[]
   announcementTargets AnnouncementMemberTarget[]
   businesses          Business[]
+  coOwnedBusinesses   Business[] @relation("BusinessCoOwner")
   charges             MemberCharge[]
   registrationRequests ProgrammeRegistrationRequest[]
 

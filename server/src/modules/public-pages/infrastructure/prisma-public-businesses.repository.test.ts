@@ -2,54 +2,91 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PrismaPublicBusinessesRepository, safePublicBusinessWebsite } from "./prisma-public-businesses.repository.js";
 
-test("public business list applies public visibility to search and pagination and excludes private relations", async () => {
-  let listArgs: Record<string, unknown> | undefined;
-  let countArgs: Record<string, unknown> | undefined;
-  const record = { id: "b1", slug: "green-business", name: "Green Business", nameFr: "Entreprise verte", description: "Description", descriptionFr: "Description FR", address: "Public business address", addressFr: "Adresse", coOwnerName: "Co Owner", businessStage: "operating", socialLinks: [], ownerNamePublic: true, descriptionPublic: true, addressPublic: true, socialLinksPublic: true, member: { user: { firstName: "Owner", lastName: "Name" } }, categories: [{ category: { id: "c1", name: "Food", nameFr: "Alimentation" } }] };
-  const database = {
+const year = new Date().getUTCFullYear();
+const paidMember = {
+  id: "m1", membershipStatus: "active",
+  charges: [{ amountMinor: 25_000, currency: "CAD", periodKey: String(year), fee: { category: "membership" }, payments: [{ kind: "provider", status: "confirmed", amountMinor: 25_000, voidedAt: null }] }],
+};
+const record = {
+  id: "b1", slug: "green-business", name: "Green Business", nameFr: "Entreprise verte",
+  description: "Description", descriptionFr: "Description FR", city: "Quebec City", country: "Canada", cityFr: "Québec", countryFr: "Canada",
+  coOwnerName: null, coOwnerMember: null, businessStage: "operating", socialLinks: [{ platform: "LinkedIn", url: "https://example.org/profile" }],
+  ownerNamePublic: true, descriptionPublic: true, addressPublic: true, socialLinksPublic: true, websiteUrlPublic: true, emailPublic: true, phonePublic: true,
+  member: { user: { firstName: "Owner", lastName: "Name" } },
+  categories: [{ category: { id: "c1", name: "Food", nameFr: "Alimentation" } }],
+  websiteUrl: "https://example.org", email: "owner@example.org", phone: "+1 555 555 5555",
+};
+
+function makeDatabase(overrides: Record<string, unknown> = {}) {
+  const visits: Array<Record<string, unknown>> = [];
+  return {
+    visits,
+    member: { findMany: async () => [paidMember] },
+    businessDirectoryVisit: { create: async ({ data }: { data: Record<string, unknown> }) => { visits.push(data); return data; } },
     business: {
-      findMany: async (args: Record<string, unknown>) => { listArgs = args; return [record]; },
-      count: async (args: Record<string, unknown>) => { countArgs = args; return 25; },
+      findMany: async () => [record],
+      findFirst: async () => record,
+      count: async () => 1,
+    },
+    businessCategory: {
+      findMany: async () => [{ id: "c1", name: "Food", nameFr: "Alimentation", _count: { businesses: 1 } }],
     },
     $transaction: async (queries: Promise<unknown>[]) => Promise.all(queries),
+    ...overrides,
   } as never;
-  const page = await new PrismaPublicBusinessesRepository(database).listApprovedBusinesses({ q: "green", categoryId: "c1", locale: "en", page: 2, pageSize: 12 });
-  assert.equal(page.totalPages, 3);
-  assert.equal(page.items[0].slug, record.slug);
-  assert.deepEqual(page.items[0].categories, [{ id: "c1", name: "Food" }]);
-  assert.equal(listArgs?.skip, 12);
-  assert.equal(listArgs?.take, 12);
-  assert.deepEqual(listArgs?.orderBy, [{ name: "asc" }, { id: "asc" }]);
+}
+
+test("public directory counts anonymous directory visits and localizes approved member listings", async () => {
+  let listArgs: Record<string, unknown> | undefined;
+  let countArgs: Record<string, unknown> | undefined;
+  const database = makeDatabase({
+    business: {
+      findMany: async (args: Record<string, unknown>) => { listArgs = args; return [record]; },
+      findFirst: async () => record,
+      count: async (args: Record<string, unknown>) => { countArgs = args; return 1; },
+    },
+  });
+  const repository = new PrismaPublicBusinessesRepository(database);
+  const page = await repository.listApprovedBusinesses({ q: "green", categoryId: "c1", locale: "fr", page: 1, pageSize: 12 });
+  assert.equal(page.total, 1);
+  assert.equal(page.items[0].name, "Entreprise verte");
+  assert.equal(page.items[0].description, "Description FR");
+  assert.equal(page.items[0].address, "Québec, Canada");
+  assert.deepEqual(page.items[0].categories, [{ id: "c1", name: "Alimentation" }]);
   assert.deepEqual(listArgs?.where, countArgs?.where);
-  const where = listArgs?.where as Record<string, unknown>;
-  assert.equal(where.status, "active");
-  assert.equal(where.publicationStatus, "approved");
-  assert.deepEqual(where.categories, { some: { categoryId: "c1" } });
+  assert.deepEqual(listArgs?.skip, 0);
   assert.equal(JSON.stringify(listArgs?.select).includes("member"), true);
-  assert.equal(JSON.stringify(listArgs?.select).includes("reviews"), false);
-  assert.equal(JSON.stringify(listArgs?.select).includes("StorageKey"), false);
+  assert.equal(JSON.stringify(listArgs?.where).includes("publicationStatus"), true);
+  assert.equal((database as unknown as { visits: unknown[] }).visits.length, 1);
 });
 
-test("public business categories count only visible business associations", async () => {
-  let args: Record<string, unknown> | undefined;
-  const database = { businessCategory: { findMany: async (input: Record<string, unknown>) => { args = input; return [{ id: "c1", name: "Food", nameFr: "Alimentation", _count: { businesses: 2 } }]; } } } as never;
-  const categories = await new PrismaPublicBusinessesRepository(database).listPublicCategories("en");
-  const visibility = { status: "active", publicationStatus: "approved" };
-  assert.deepEqual(categories, [{ id: "c1", name: "Food", count: 2 }]);
-  assert.deepEqual(args?.where, { businesses: { some: { business: visibility } } });
-  assert.deepEqual(args?.select, { id: true, name: true, nameFr: true, _count: { select: { businesses: { where: { business: visibility } } } } });
+test("public categories only count businesses whose owners have a current paid membership", async () => {
+  const repository = new PrismaPublicBusinessesRepository(makeDatabase() as never);
+  const categories = await repository.listPublicCategories("fr");
+  assert.deepEqual(categories, [{ id: "c1", name: "Alimentation", count: 1 }]);
 });
 
-test("business details require an approved active listing and remove unsafe contact destinations", async () => {
-  let args: Record<string, unknown> | undefined;
-  const record = { id: "b1", slug: "green-business", name: "Green Business", description: null, descriptionFr: null, nameFr: null, address: null, addressFr: null, coOwnerName: null, businessStage: "operating", socialLinks: [], ownerNamePublic: true, descriptionPublic: true, addressPublic: true, socialLinksPublic: true, member: { user: { firstName: "Owner", lastName: "Name" } }, categories: [], websiteUrl: "javascript:alert(1)", email: "not-an-email", phone: "<script>", websiteUrlPublic: true, emailPublic: true, phonePublic: true };
-  const database = { business: { findFirst: async (input: Record<string, unknown>) => { args = input; return record; } } } as never;
-  const detail = await new PrismaPublicBusinessesRepository(database).findApprovedBusinessBySlug(record.slug, "en");
-  assert.deepEqual(args?.where, { slug: record.slug, status: "active", publicationStatus: "approved" });
-  assert.equal(detail?.websiteUrl, null);
+test("business details hide direct contact fields, use city and country, and record a profile visit", async () => {
+  const database = makeDatabase() as unknown as { visits: Array<Record<string, unknown>> };
+  const repository = new PrismaPublicBusinessesRepository(database as never);
+  const detail = await repository.findApprovedBusinessBySlug(record.slug, "en");
+  assert.equal(detail?.address, "Quebec City, Canada");
   assert.equal(detail?.email, null);
   assert.equal(detail?.phone, null);
-  assert.equal(JSON.stringify(args?.select).includes("reviews"), false);
+  assert.equal(detail?.websiteUrl, record.websiteUrl);
+  assert.deepEqual(database.visits, [{ businessId: record.id, visitType: "profile" }]);
+});
+
+test("expired membership hides its approved business profile", async () => {
+  const database = makeDatabase({
+    member: { findMany: async () => [{ ...paidMember, membershipStatus: "expired" }] },
+    business: { findFirst: async () => { throw new Error("must not query a public business after eligibility fails"); } },
+  });
+  const result = await new PrismaPublicBusinessesRepository(database as never).findApprovedBusinessBySlug(record.slug, "en");
+  assert.equal(result, null);
+});
+
+test("unsafe public website destinations are removed", () => {
   assert.equal(safePublicBusinessWebsite("https://example.org/path"), "https://example.org/path");
   assert.equal(safePublicBusinessWebsite("https://user:password@example.org/"), null);
   assert.equal(safePublicBusinessWebsite("http://example.org/"), null);

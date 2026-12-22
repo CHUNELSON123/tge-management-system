@@ -1,4 +1,4 @@
-import type { BusinessSocialLink, MemberBusiness, MemberBusinessCategory, MemberBusinessEligibility, MemberBusinessInput, MemberBusinessTranslation } from "../types/member-businesses.types";
+import type { BusinessSocialLink, MemberBusiness, MemberBusinessCategory, MemberBusinessEligibility, MemberBusinessInput } from "../types/member-businesses.types";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 async function read<T>(response: Response, fallback: string): Promise<T> {
@@ -15,9 +15,6 @@ export async function getMemberBusinessEligibility(token: string, signal?: Abort
 }
 export async function getMemberBusinessCategories(token: string, signal?: AbortSignal): Promise<MemberBusinessCategory[]> {
   return read(await fetch(`${API_URL}/api/member/businesses/categories`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal }), "Business categories are unavailable.");
-}
-export async function translateMemberBusiness(token: string, input: { name: string; description?: string; address?: string }): Promise<MemberBusinessTranslation> {
-  return read(await fetch(`${API_URL}/api/member/businesses/translate`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify(input) }), "Business translation is unavailable.");
 }
 export async function saveMemberBusiness(token: string, input: MemberBusinessInput, id?: string): Promise<MemberBusiness> {
   return read(await fetch(`${API_URL}/api/member/businesses${id ? `/${encodeURIComponent(id)}` : ""}`, { method: id ? "PATCH" : "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify(input) }), "Business could not be saved.");
