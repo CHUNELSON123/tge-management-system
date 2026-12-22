@@ -110,6 +110,7 @@ model User {
 
   // Business directory
   businessReviewsGiven BusinessReview[] @relation("BusinessReviewer")
+  businessTrackingEntries BusinessTrackingEntry[]
 
   // Website content
   pagesCreated Page[] @relation("PageCreator")

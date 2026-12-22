@@ -1,15 +1,15 @@
 import { prisma } from "../../../infrastructure/database/prisma-client.js";
 import { randomUUID } from "node:crypto";
-import type { AdminBusinessFilter, AdminBusinessRepository, AdminBusinessReviewInput, AdminBusinessUpdateInput, AdminBusinessWriteInput } from "../domain/admin-businesses.repository.js";
+import type { AdminBusinessCategoryInput, AdminBusinessFilter, AdminBusinessRepository, AdminBusinessReviewInput, AdminBusinessUpdateInput, AdminBusinessWriteInput, BusinessTrackingInput, BusinessTrackingType } from "../domain/admin-businesses.repository.js";
 import { canReviewBusinessTransition } from "../domain/business-review-lifecycle.js";
 
-const summary = { id: true, memberId: true, name: true, slug: true, status: true, publicationStatus: true, address: true, createdAt: true,
+const summary = { id: true, memberId: true, name: true, slug: true, status: true, publicationStatus: true, address: true, coOwnerName: true, businessStage: true, createdAt: true,
   member: { select: { user: { select: { id: true, firstName: true, lastName: true, email: true } } } },
   categories: { orderBy: { category: { name: "asc" as const } }, select: { category: { select: { id: true, name: true } } } },
 } as const;
 function mapBusiness(row: any) {
   return { id: row.id, memberId: row.memberId, name: row.name, slug: row.slug, status: row.status, publicationStatus: row.publicationStatus,
-    address: row.address, createdAt: row.createdAt.toISOString(), owner: { id: row.member.user.id, name: [row.member.user.firstName, row.member.user.lastName].filter(Boolean).join(" "), email: row.member.user.email },
+    address: row.address, coOwnerName: row.coOwnerName, businessStage: row.businessStage, createdAt: row.createdAt.toISOString(), owner: { id: row.member.user.id, name: [row.member.user.firstName, row.member.user.lastName].filter(Boolean).join(" "), email: row.member.user.email },
     categories: row.categories.map(({ category }: any) => category) };
 }
 
@@ -37,7 +37,25 @@ export class PrismaAdminBusinessesRepository implements AdminBusinessRepository 
   }
 
   async categories() {
-    return prisma.businessCategory.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true } });
+    return prisma.businessCategory.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true, nameFr: true } });
+  }
+
+  async createCategory(actorId: string, input: AdminBusinessCategoryInput) {
+    return prisma.$transaction(async (tx) => {
+      const category = await tx.businessCategory.create({ data: { name: input.name, nameFr: input.nameFr } });
+      await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_BUSINESS_CATEGORY_CREATED", entityType: "BusinessCategory", entityId: category.id, details: { name: category.name } } });
+      return { id: category.id, name: category.name, nameFr: category.nameFr };
+    });
+  }
+
+  async updateCategory(id: string, actorId: string, input: AdminBusinessCategoryInput) {
+    const current = await prisma.businessCategory.findUnique({ where: { id }, select: { id: true, name: true } });
+    if (!current) return null;
+    return prisma.$transaction(async (tx) => {
+      const category = await tx.businessCategory.update({ where: { id }, data: { name: input.name, nameFr: input.nameFr }, select: { id: true, name: true, nameFr: true } });
+      await tx.auditLog.create({ data: { actorUserId: actorId, action: "ADMIN_BUSINESS_CATEGORY_UPDATED", entityType: "BusinessCategory", entityId: category.id, details: { previousName: current.name, name: category.name, nameFr: category.nameFr } } });
+      return category;
+    });
   }
 
   async owners() {
@@ -79,14 +97,26 @@ export class PrismaAdminBusinessesRepository implements AdminBusinessRepository 
 
   async get(id: string) {
     const record = await prisma.business.findUnique({ where: { id }, select: {
-      ...summary, description: true, websiteUrl: true, email: true, phone: true,
+      ...summary, description: true, descriptionFr: true, nameFr: true, coOwnerName: true, businessStage: true, addressFr: true, socialLinks: true, websiteUrl: true, email: true, phone: true, ownerNamePublic: true, descriptionPublic: true, addressPublic: true, websiteUrlPublic: true, socialLinksPublic: true, emailPublic: true, phonePublic: true,
       media: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, mediaType: true, caption: true, sortOrder: true } },
+      trackingEntries: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, entryType: true, details: true, createdAt: true, actor: { select: { firstName: true, lastName: true } } } },
       reviews: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, reviewStatus: true, reviewComment: true, reviewedAt: true, createdAt: true, reviewer: { select: { firstName: true, lastName: true, email: true } } } },
     } });
     if (!record) return null;
-    return { ...mapBusiness(record), description: record.description, websiteUrl: record.websiteUrl, email: record.email, phone: record.phone,
+    return { ...mapBusiness(record), nameFr: record.nameFr, coOwnerName: record.coOwnerName, businessStage: record.businessStage, description: record.description, descriptionFr: record.descriptionFr, addressFr: record.addressFr, socialLinks: record.socialLinks ?? [], websiteUrl: record.websiteUrl, email: record.email, phone: record.phone, ownerNamePublic: record.ownerNamePublic, descriptionPublic: record.descriptionPublic, addressPublic: record.addressPublic, websiteUrlPublic: record.websiteUrlPublic, socialLinksPublic: record.socialLinksPublic, emailPublic: record.emailPublic, phonePublic: record.phonePublic,
       media: record.media.map((item) => ({ id: item.id, mediaType: item.mediaType, caption: item.caption, sortOrder: item.sortOrder })),
+      trackingEntries: record.trackingEntries.map((entry) => ({ id: entry.id, entryType: entry.entryType as BusinessTrackingType, details: entry.details, createdAt: entry.createdAt.toISOString(), actorName: [entry.actor.firstName, entry.actor.lastName].filter(Boolean).join(" ") })),
       reviews: record.reviews.map((review) => ({ id: review.id, status: review.reviewStatus, reason: review.reviewComment, reviewedAt: review.reviewedAt?.toISOString() ?? review.createdAt.toISOString(), reviewerName: review.reviewer ? [review.reviewer.firstName, review.reviewer.lastName].filter(Boolean).join(" ") : "Former reviewer" })) };
+  }
+
+  async track(id: string, actorId: string, input: BusinessTrackingInput) {
+    const business = await prisma.business.findUnique({ where: { id }, select: { id: true } });
+    if (!business) return null;
+    return prisma.$transaction(async (tx) => {
+      const entry = await tx.businessTrackingEntry.create({ data: { businessId: id, actorUserId: actorId, entryType: input.entryType, details: input.details }, select: { id: true, entryType: true, details: true, createdAt: true, actor: { select: { firstName: true, lastName: true } } } });
+      await tx.auditLog.create({ data: { actorUserId: actorId, action: `ADMIN_BUSINESS_TRACKING_${input.entryType.toUpperCase()}`, entityType: "BusinessTrackingEntry", entityId: entry.id, details: { businessId: id, entryType: input.entryType } } });
+      return { id: entry.id, entryType: input.entryType, details: entry.details, createdAt: entry.createdAt.toISOString(), actorName: [entry.actor.firstName, entry.actor.lastName].filter(Boolean).join(" ") };
+    });
   }
 
   async review(id: string, actorId: string, input: AdminBusinessReviewInput) {

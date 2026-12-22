@@ -5,6 +5,7 @@ import { Building2, CheckCircle2, Clock3, Plus, Search, XCircle } from "lucide-r
 import { adminBusinessesService } from "../services/admin-businesses.service";
 import { useAdminBusinesses } from "../hooks/use-admin-businesses";
 import type { AdminBusinessCategory, AdminBusinessRow } from "../types/admin-businesses.types";
+import { AdminBusinessCategoryManager } from "./admin-business-category-manager";
 
 const token = () => typeof window === "undefined" ? "" : localStorage.getItem("tge.accessToken") || sessionStorage.getItem("tge.accessToken") || "";
 const date = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
@@ -20,6 +21,7 @@ export function AdminBusinessesPage() {
   const tabs = [{ label: "All Businesses", value: "" }, { label: "Pending Review", value: "pending_review" }, { label: "Approved", value: "approved" }, { label: "Rejected", value: "rejected" }, { label: "Suspended", value: "suspended" }];
   return <section className="mx-auto max-w-7xl space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">Business Directory</h1><p className="mt-1 text-sm text-[#31558F]">Manage member businesses, review submissions and control visibility.</p></div><button onClick={() => setAddOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#007A43] px-4 text-sm font-semibold text-white hover:bg-[#006638]"><Plus size={17}/>Add Business</button></header>
+    <AdminBusinessCategoryManager onChanged={() => { void adminBusinessesService.categories(token()).then(setCategories).catch((error: unknown) => setCategoryError(error instanceof Error ? error.message : "Business categories are unavailable.")); }} />
     {notice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
     {addOpen && <AdminBusinessCreateForm categories={categories} onCancel={() => setAddOpen(false)} onSaved={() => { setNotice("Business created and queued for review."); setAddOpen(false); vm.reload(); }}/ >}
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{[
