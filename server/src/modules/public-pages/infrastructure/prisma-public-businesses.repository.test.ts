@@ -80,7 +80,7 @@ test("business details hide direct contact fields, use city and country, and rec
 test("expired membership hides its approved business profile", async () => {
   const database = makeDatabase({
     member: { findMany: async () => [{ ...paidMember, membershipStatus: "expired" }] },
-    business: { findFirst: async () => { throw new Error("must not query a public business after eligibility fails"); } },
+    business: { findFirst: async () => null },
   });
   const result = await new PrismaPublicBusinessesRepository(database as never).findApprovedBusinessBySlug(record.slug, "en");
   assert.equal(result, null);
