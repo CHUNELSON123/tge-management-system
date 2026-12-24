@@ -44,12 +44,12 @@ export class PrismaPublicBusinessesRepository implements PublicBusinessRepositor
 
   private async eligibleMemberIds(year = new Date().getUTCFullYear()): Promise<string[]> {
     const members = await this.database.member.findMany({ select: {
-      id: true, membershipStatus: true, charges: { where: { fee: { category: "membership" }, periodKey: String(year) }, select: {
+      id: true, membershipStatus: true, user: { select: { status: true, deletedAt: true } }, charges: { where: { fee: { category: "membership" }, periodKey: String(year) }, select: {
         amountMinor: true, currency: true, periodKey: true, fee: { select: { category: true } },
         payments: { select: { kind: true, status: true, amountMinor: true, voidedAt: true } },
       } },
     } });
-    return members.filter((member) => canSubmitBusinessListing(member.membershipStatus, member.charges.map((charge) => ({
+    return members.filter((member) => member.user.status === "ACTIVE" && member.user.deletedAt === null && canSubmitBusinessListing(member.membershipStatus, member.charges.map((charge) => ({
       amountMinor: charge.amountMinor, currency: charge.currency, periodKey: charge.periodKey, feeCategory: charge.fee.category, payments: charge.payments,
     })), year).eligible).map((member) => member.id);
   }
@@ -59,7 +59,8 @@ export class PrismaPublicBusinessesRepository implements PublicBusinessRepositor
     const where = {
       ...baseBusinessWhere,
       memberId: { in: eligibleMemberIds },
-      OR: [{ coOwnerMemberId: null, coOwnerName: null }, { coOwnerMemberId: { in: eligibleMemberIds } }],
+      member: { is: { user: { is: { status: "ACTIVE" as const, deletedAt: null } } } },
+      OR: [{ coOwnerMemberId: null, coOwnerName: null }, { coOwnerMemberId: { in: eligibleMemberIds }, coOwnerMember: { is: { user: { is: { status: "ACTIVE" as const, deletedAt: null } } } } }],
       ...(query.q ? { AND: [{ OR: [
         { name: { contains: query.q, mode: "insensitive" as const } }, { nameFr: { contains: query.q, mode: "insensitive" as const } },
         { description: { contains: query.q, mode: "insensitive" as const } }, { descriptionFr: { contains: query.q, mode: "insensitive" as const } },
@@ -81,7 +82,8 @@ export class PrismaPublicBusinessesRepository implements PublicBusinessRepositor
     const eligibleMemberIds = await this.eligibleMemberIds();
     const visibleBusinessWhere = {
       ...baseBusinessWhere, memberId: { in: eligibleMemberIds },
-      OR: [{ coOwnerMemberId: null, coOwnerName: null }, { coOwnerMemberId: { in: eligibleMemberIds } }],
+      member: { is: { user: { is: { status: "ACTIVE" as const, deletedAt: null } } } },
+      OR: [{ coOwnerMemberId: null, coOwnerName: null }, { coOwnerMemberId: { in: eligibleMemberIds }, coOwnerMember: { is: { user: { is: { status: "ACTIVE" as const, deletedAt: null } } } } }],
     };
     const records = await this.database.businessCategory.findMany({ where: { businesses: { some: { business: visibleBusinessWhere } } }, orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true, nameFr: true, _count: { select: { businesses: { where: { business: visibleBusinessWhere } } } } } });
     return records.map((record: any) => ({ id: record.id, name: locale === "fr" ? record.nameFr ?? record.name : record.name, count: record._count.businesses }));
@@ -91,7 +93,8 @@ export class PrismaPublicBusinessesRepository implements PublicBusinessRepositor
     const eligibleMemberIds = await this.eligibleMemberIds();
     const record = await this.database.business.findFirst({ where: {
       slug, ...baseBusinessWhere, memberId: { in: eligibleMemberIds },
-      OR: [{ coOwnerMemberId: null, coOwnerName: null }, { coOwnerMemberId: { in: eligibleMemberIds } }],
+      member: { is: { user: { is: { status: "ACTIVE" as const, deletedAt: null } } } },
+      OR: [{ coOwnerMemberId: null, coOwnerName: null }, { coOwnerMemberId: { in: eligibleMemberIds }, coOwnerMember: { is: { user: { is: { status: "ACTIVE" as const, deletedAt: null } } } } }],
     }, select: { ...summaryFields, websiteUrl: true } });
     if (!record) return null;
     await this.database.businessDirectoryVisit.create({ data: { businessId: record.id, visitType: "profile" } });
