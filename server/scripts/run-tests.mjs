@@ -23,10 +23,10 @@ try {
 }
 
 const testFiles = [];
-for (const directory of ["src", "../client/src"]) {
+for (const directory of ["src", "../client/src", "../client/tests"]) {
   const root = resolve(serverDirectory, directory);
   for (const file of await readdir(root, { recursive: true })) {
-    if (file.endsWith(".test.ts")) testFiles.push(resolve(root, file));
+    if (file.endsWith(".test.ts") || file.endsWith(".test.mjs")) testFiles.push(resolve(root, file));
   }
 }
 testFiles.sort();
