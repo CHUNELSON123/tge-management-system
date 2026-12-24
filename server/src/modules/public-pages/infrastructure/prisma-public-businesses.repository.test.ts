@@ -4,7 +4,7 @@ import { PrismaPublicBusinessesRepository, safePublicBusinessWebsite } from "./p
 
 const year = new Date().getUTCFullYear();
 const paidMember = {
-  id: "m1", membershipStatus: "active",
+  id: "m1", membershipStatus: "active", user: { status: "ACTIVE", deletedAt: null },
   charges: [{ amountMinor: 25_000, currency: "CAD", periodKey: String(year), fee: { category: "membership" }, payments: [{ kind: "provider", status: "confirmed", amountMinor: 25_000, voidedAt: null }] }],
 };
 const record = {
@@ -84,6 +84,22 @@ test("expired membership hides its approved business profile", async () => {
   });
   const result = await new PrismaPublicBusinessesRepository(database as never).findApprovedBusinessBySlug(record.slug, "en");
   assert.equal(result, null);
+});
+
+
+test("suspended or deleted owner accounts cannot expose approved businesses", async () => {
+  for (const user of [
+    { status: "SUSPENDED", deletedAt: null },
+    { status: "DEACTIVATED", deletedAt: null },
+    { status: "ACTIVE", deletedAt: new Date() },
+  ]) {
+    const database = makeDatabase({
+      member: { findMany: async () => [{ ...paidMember, user }] },
+      business: { findFirst: async () => null },
+    });
+    const result = await new PrismaPublicBusinessesRepository(database as never).findApprovedBusinessBySlug(record.slug, "en");
+    assert.equal(result, null);
+  }
 });
 
 test("unsafe public website destinations are removed", () => {
