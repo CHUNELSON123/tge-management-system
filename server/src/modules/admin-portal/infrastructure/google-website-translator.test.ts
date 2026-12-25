@@ -29,10 +29,12 @@ test("GoogleWebsiteTranslator omits optional summaries", async () => {
   assert.deepEqual(await translator.translate({ title: "Title", content: "Body" }), { titleFr: "Titre", contentFr: "Texte" });
 });
 
-test("GoogleWebsiteTranslator reports missing keys without making a request", async () => {
+test("GoogleWebsiteTranslator preserves source text without making a request when no key is configured", async () => {
   let called = false;
   const translator = new GoogleWebsiteTranslator("", async () => { called = true; return Response.json({}); });
-  await assert.rejects(translator.translate({ title: "Title", content: "Body" }), (error: unknown) => error instanceof WebsiteTranslationError && error.kind === "not-configured");
+  assert.deepEqual(await translator.translate({ title: "Title", summary: "Summary", content: "Body" }), {
+    titleFr: "Title", summaryFr: "Summary", contentFr: "Body",
+  });
   assert.equal(called, false);
 });
 
