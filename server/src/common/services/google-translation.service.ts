@@ -34,7 +34,7 @@ export class GoogleTranslationService {
 
   async translateTexts(texts: string[], sourceLanguage: "en" | "fr" = "en", targetLanguage: "en" | "fr" = "fr"): Promise<string[]> {
     if (sourceLanguage === targetLanguage) return texts;
-    if (!this.apiKey) throw new GoogleTranslationError("not-configured");
+    if (!this.apiKey) return texts; // Manual/source-language text remains usable until the company configures translation.
     if (texts.length === 0) return [];
     const url = new URL("https://translation.googleapis.com/language/translate/v2");
     url.searchParams.set("key", this.apiKey);
