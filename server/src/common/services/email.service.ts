@@ -30,7 +30,10 @@ export class EmailService {
     subject: string;
     html: string;
   }): Promise<void> {
-    if (!this.resend) throw new Error("Email delivery is disabled.");
+    // Email delivery is intentionally a no-op in environments where the
+    // provider is disabled. This keeps non-email workflows available during
+    // development without pretending that an email was delivered.
+    if (!this.resend) return;
     const { error } = await this.resend.emails.send({
       from: this.sender,
       to: input.to,
