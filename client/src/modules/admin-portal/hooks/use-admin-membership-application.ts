@@ -10,6 +10,7 @@ export function useAdminMembershipApplication(applicationId: string) {
   const [application, setApplication] = useState<AdminMembershipApplicationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [version, setVersion] = useState(0);
@@ -19,7 +20,7 @@ export function useAdminMembershipApplication(applicationId: string) {
     if (!token) { router.replace("/admin/login"); return; }
     const controller = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset state for the active application request.
-    setLoading(true); setFailed(false);
+    setLoading(true); setFailed(false); setErrorMessage("");
     adminMembersService.getApplication(token, applicationId, controller.signal)
       .then((result) => { if (!controller.signal.aborted) setApplication(result); })
       .catch((error: unknown) => {
@@ -27,7 +28,7 @@ export function useAdminMembershipApplication(applicationId: string) {
         const status = error instanceof AdminMembersRequestError ? error.status : 0;
         if (status === 401) { localStorage.removeItem("tge.accessToken"); sessionStorage.removeItem("tge.accessToken"); router.replace("/admin/login"); }
         else if (status === 403) router.replace("/portal");
-        else setFailed(true);
+        else { setErrorMessage(error instanceof Error ? error.message : "Unknown request error"); setFailed(true); }
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -55,5 +56,5 @@ export function useAdminMembershipApplication(applicationId: string) {
     } finally { setBusy(false); }
   }
 
-  return { application, loading, failed, busy, message, decide, retry: () => setVersion((value) => value + 1) };
+  return { application, loading, failed, errorMessage, busy, message, decide, retry: () => setVersion((value) => value + 1) };
 }
