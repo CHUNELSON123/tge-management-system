@@ -69,4 +69,16 @@ export interface AdminMembershipApplication {
   createdAt: string;
 }
 
+export interface AdminMembershipApplicationDetail extends AdminMembershipApplication {
+  location: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  nationality: string | null;
+  preferredLanguage: string | null;
+  timezone: string | null;
+  bio: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+}
+
 export interface AdminMembershipApplicationPage { rows: AdminMembershipApplication[]; total: number; page: number; pageSize: number }
