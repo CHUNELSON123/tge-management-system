@@ -108,6 +108,18 @@ export interface AdminMembershipApplicationRecord {
   createdAt: string;
 }
 
+export interface AdminMembershipApplicationDetail extends AdminMembershipApplicationRecord {
+  location: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  nationality: string | null;
+  preferredLanguage: string | null;
+  timezone: string | null;
+  bio: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+}
+
 export interface AdminMembershipApplicationPage {
   rows: AdminMembershipApplicationRecord[];
   total: number;
@@ -121,6 +133,7 @@ export interface AdminMembersRepository {
   getProgrammes(memberId: string): Promise<AdminMemberEnrollment[] | null>;
   updateProfile(memberId: string, actorUserId: string, input: AdminMemberUpdate): Promise<AdminMemberDetail | null>;
   listPendingApplications(page: number, pageSize: number, search?: string): Promise<AdminMembershipApplicationPage>;
+  getMembershipApplication(applicationId: string): Promise<AdminMembershipApplicationDetail | null>;
   directRegister(input: AdminDirectMemberInput, actorUserId: string, passwordHash: string): Promise<AdminMemberOnboardingRecord>;
   approveApplication(applicationId: string, actorUserId: string, passwordHash: string): Promise<AdminMemberOnboardingRecord>;
   rejectApplication(applicationId: string, actorUserId: string, reason: string): Promise<AdminMembershipApplicationRecord | null>;
