@@ -74,6 +74,16 @@ export function createAdminMembersRouter(useCase: GetAdminMembersUseCase, regist
     catch (error) { next(error); }
   });
 
+  router.get("/members/applications/:applicationId", authenticate, requirePermission("users.manage"), async (req: AuthenticatedRequest, res, next) => {
+    const parsedId = adminMemberIdSchema.safeParse(req.params.applicationId);
+    if (!parsedId.success) { res.status(404).json({ message: "Membership application was not found." }); return; }
+    try {
+      const data = await useCase.getMembershipApplication(parsedId.data);
+      if (!data) { res.status(404).json({ message: "Membership application was not found." }); return; }
+      res.status(200).json({ message: "Membership application details loaded.", data });
+    } catch (error) { next(error); }
+  });
+
   router.post("/members/applications/:applicationId/approve", authenticate, requirePermission("users.manage"), async (req: AuthenticatedRequest, res, next) => {
     const parsedId = adminMemberIdSchema.safeParse(req.params.applicationId);
     const actorUserId = req.authenticatedUser?.userId;
