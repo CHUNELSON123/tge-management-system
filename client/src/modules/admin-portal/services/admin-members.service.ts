@@ -5,6 +5,7 @@ import type {
   AdminMembersPage,
   AdminMemberProfileUpdate,
   AdminMembershipApplication,
+  AdminMembershipApplicationDetail,
   AdminMembershipApplicationPage,
 } from "../types/admin-members.types";
 
@@ -55,6 +56,7 @@ export const adminMembersService = {
     const query = new URLSearchParams({ search: params.search, page: String(params.page), pageSize: String(params.pageSize) });
     return request(`/members/applications?${query.toString()}`, token, { signal });
   },
+  getApplication(token: string, id: string, signal?: AbortSignal): Promise<AdminMembershipApplicationDetail> { return request(`/members/applications/${encodeURIComponent(id)}`, token, { signal }); },
   approveApplication(token: string, id: string): Promise<{ userId: string; email: string; firstName: string; lastName: string; invitationSent: boolean }> {
     return request(`/members/applications/${encodeURIComponent(id)}/approve`, token, { method: "POST" });
   },
