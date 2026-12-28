@@ -26,4 +26,7 @@ COPY --from=build /app/database ./database
 COPY --from=build /app/server ./server
 
 EXPOSE 4000
-CMD ["npm", "start", "--prefix", "server"]
+
+# Apply committed database migrations before serving API traffic.
+# If migration deployment fails, do not start the API.
+CMD ["sh", "-c", "npm run db:migrate:deploy --prefix database && npm start --prefix server"]

@@ -6,10 +6,7 @@ import express from "express";
 import bcrypt from "bcrypt";
 import { createFirstAdminRouter } from "./first-admin.controller.js";
 
-test("first admin setup requires a secret and closes after account creation", async () => {
-  const previous = process.env.FIRST_ADMIN_SETUP_KEY;
-  const key = "a-long-private-setup-key-with-32-characters";
-  process.env.FIRST_ADMIN_SETUP_KEY = key;
+test("first admin setup works without a private key and closes after account creation", async () => {
   let account: { passwordHash: string; email: string; status: string } | undefined;
   let otherAdministrators = 0;
   const tx = {
@@ -26,11 +23,9 @@ test("first admin setup requires a secret and closes after account creation", as
   const app = express(); app.use(express.json()); app.use(createFirstAdminRouter(database as never));
   const server = createServer(app); server.listen(0); await once(server, "listening");
   const address = server.address(); if (!address || typeof address === "string") throw new Error("No test port");
-  const payload = { firstName: "First", lastName: "Admin", email: "ADMIN@example.com", password: "safe-password", setupKey: key };
+  const payload = { firstName: "First", lastName: "Admin", email: "ADMIN@example.com", password: "safe-password" };
   const send = (body: unknown) => fetch(`http://127.0.0.1:${address.port}/first-admin`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   try {
-    assert.equal((await send({ ...payload, setupKey: "wrong" })).status, 403);
-    assert.equal(account, undefined);
     assert.equal((await send({ ...payload, password: "short" })).status, 400);
     otherAdministrators = 3;
     assert.equal((await send(payload)).status, 409);
@@ -43,11 +38,7 @@ test("first admin setup requires a secret and closes after account creation", as
     assert.equal(saved.status, "ACTIVE");
     assert.equal(await bcrypt.compare(payload.password, saved.passwordHash), true);
     assert.equal((await send(payload)).status, 409);
-    delete process.env.FIRST_ADMIN_SETUP_KEY;
-    assert.equal((await send(payload)).status, 403);
   } finally {
-    if (previous === undefined) delete process.env.FIRST_ADMIN_SETUP_KEY;
-    else process.env.FIRST_ADMIN_SETUP_KEY = previous;
     server.close();
   }
 });
