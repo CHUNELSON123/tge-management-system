@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/modules/i18n/language-provider";
 import { useAdminMemberApplications } from "../hooks/use-admin-member-applications";
@@ -10,8 +10,7 @@ function dateLabel(value: string, locale: string) { return new Intl.DateTimeForm
 
 export function AdminMembershipApplicationsPage() {
   const { t, locale } = useLanguage();
-  const { data, draftSearch, setDraftSearch, applySearch, page, setPage, busyId, message, failed, loading, decide, retry } = useAdminMemberApplications();
-  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const { data, draftSearch, setDraftSearch, applySearch, page, setPage, message, failed, loading, retry } = useAdminMemberApplications();
   const pageCount = Math.max(1, Math.ceil((data?.total ?? 0) / 10));
   const feedbackText = message === "approved" ? t("adminApplicationApproved") : message === "rejected" ? t("adminApplicationRejected") : message === "approved-email-failed" ? (locale === "fr" ? "Demande approuvée, mais l’invitation n’a pas pu être envoyée. Renvoyez-la depuis Utilisateurs et rôles." : "Application approved, but the invitation could not be sent. Resend it from Users & Roles.") : message === "rejected-email-failed" ? (locale === "fr" ? "Demande rejetée, mais la notification n’a pas pu être envoyée." : "Application rejected, but the notification could not be sent.") : message === "already-reviewed" ? t("adminApplicationAlreadyReviewed") : message === "decision-failed" ? t("adminApplicationDecisionFailed") : "";
   function search(event: FormEvent<HTMLFormElement>) { event.preventDefault(); applySearch(); }
