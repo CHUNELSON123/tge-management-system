@@ -7,6 +7,7 @@ export class GetAdminMembersUseCase {
   getDetail(memberId: string) { return this.repository.getDetail(memberId); }
   getProgrammes(memberId: string) { return this.repository.getProgrammes(memberId); }
   listPendingApplications(page: number, pageSize: number, search?: string) { return this.repository.listPendingApplications(page, pageSize, search); }
+  getMembershipApplication(applicationId: string) { return this.repository.getMembershipApplication(applicationId); }
   updateProfile(memberId: string, actorUserId: string, input: Parameters<AdminMembersRepository["updateProfile"]>[2]) {
     return this.repository.updateProfile(memberId, actorUserId, input);
   }
