@@ -5,6 +5,7 @@ import type {
   AdminMemberEnrollment,
   AdminMemberListRecord,
   AdminMembershipApplicationPage,
+  AdminMembershipApplicationDetail,
   AdminMembersFilter,
   AdminMembersPage,
   AdminMembersRepository,
@@ -205,6 +206,38 @@ export class PrismaAdminMembersRepository implements AdminMembersRepository {
     return {
       rows: rows.map((row) => ({ id: row.id, firstName: row.applicantFirstName, lastName: row.applicantLastName, email: row.applicantEmail, phone: row.applicantPhone, status: row.status, createdAt: row.createdAt.toISOString() })),
       total, page, pageSize,
+    };
+  }
+
+  async getMembershipApplication(applicationId: string): Promise<AdminMembershipApplicationDetail | null> {
+    const application = await prisma.membershipApplication.findUnique({
+      where: { id: applicationId },
+      select: {
+        id: true, applicantFirstName: true, applicantLastName: true, applicantEmail: true,
+        applicantPhone: true, applicantLocation: true, applicantDateOfBirth: true,
+        applicantGender: true, applicantNationality: true, applicantPreferredLanguage: true,
+        applicantTimezone: true, applicantBio: true, status: true, createdAt: true,
+        reviewedAt: true, rejectionReason: true,
+      },
+    });
+    if (!application) return null;
+    return {
+      id: application.id,
+      firstName: application.applicantFirstName,
+      lastName: application.applicantLastName,
+      email: application.applicantEmail,
+      phone: application.applicantPhone,
+      location: application.applicantLocation,
+      dateOfBirth: application.applicantDateOfBirth?.toISOString().slice(0, 10) ?? null,
+      gender: application.applicantGender,
+      nationality: application.applicantNationality,
+      preferredLanguage: application.applicantPreferredLanguage,
+      timezone: application.applicantTimezone,
+      bio: application.applicantBio,
+      status: application.status,
+      createdAt: application.createdAt.toISOString(),
+      reviewedAt: application.reviewedAt?.toISOString() ?? null,
+      rejectionReason: application.rejectionReason,
     };
   }
 
