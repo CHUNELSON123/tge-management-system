@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { createHash, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcrypt";
 import { z } from "zod";
 import { prisma } from "../../../../infrastructure/database/prisma-client.js";
@@ -9,7 +8,6 @@ const inputSchema = z.object({
   lastName: z.string().trim().min(1).max(100),
   email: z.string().trim().email().max(255).transform((value) => value.toLowerCase()),
   password: z.string().min(8).refine((value) => Buffer.byteLength(value, "utf8") <= 72),
-  setupKey: z.string().min(1).max(256),
 }).strict();
 
 export function createFirstAdminRouter(database: typeof prisma = prisma): Router {
@@ -18,16 +16,6 @@ export function createFirstAdminRouter(database: typeof prisma = prisma): Router
     const parsed = inputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ message: "Check your details. Passwords must be at least 8 characters and no more than 72 UTF-8 bytes." });
-      return;
-    }
-    const configuredKey = process.env.FIRST_ADMIN_SETUP_KEY;
-    if (!configuredKey || configuredKey.length < 32 || configuredKey.length > 256) {
-      res.status(403).json({ message: "Administrator setup is unavailable." });
-      return;
-    }
-    const digest = (value: string) => createHash("sha256").update(value).digest();
-    if (!timingSafeEqual(digest(configuredKey), digest(parsed.data.setupKey))) {
-      res.status(403).json({ message: "Administrator setup is unavailable or the setup key is incorrect." });
       return;
     }
     try {
