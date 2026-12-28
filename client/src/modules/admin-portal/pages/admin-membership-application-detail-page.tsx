@@ -15,13 +15,13 @@ function dateLabel(value: string | null, locale: string) {
 export function AdminMembershipApplicationDetailPage() {
   const params = useParams<{ applicationId: string }>();
   const { t, locale } = useLanguage();
-  const { application, loading, failed, busy, message, decide, retry } = useAdminMembershipApplication(params.applicationId);
+  const { application, loading, failed, errorMessage, busy, message, decide, retry } = useAdminMembershipApplication(params.applicationId);
   const [reason, setReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const fr = locale === "fr";
 
   if (loading) return <main role="status" className="p-5 text-sm text-[#52645A]">{t("adminApplicationsLoading")}</main>;
-  if (failed || !application) return <main className="space-y-4 rounded-xl border border-[#E4EBE6] bg-white p-6"><p role="alert" className="text-sm text-[#52645A]">{fr ? "Impossible de charger cette demande." : "This application could not be loaded."}</p>{failed && <button type="button" onClick={retry} className="min-h-10 rounded-md border border-[#147E4A] px-4 text-sm font-semibold text-[#075C32]">{t("retry")}</button>}<Link href="/admin/members/applications" className="block text-sm font-semibold text-[#075C32]">{fr ? "Retour aux demandes" : "Back to applications"}</Link></main>;
+  if (failed || !application) return <main className="space-y-4 rounded-xl border border-[#E4EBE6] bg-white p-6"><p role="alert" className="text-sm text-[#52645A]">{fr ? "Impossible de charger cette demande." : "This application could not be loaded."}{errorMessage ? <span className="mt-2 block text-xs text-[#7A4A12]">{errorMessage}</span> : null}</p>{failed && <button type="button" onClick={retry} className="min-h-10 rounded-md border border-[#147E4A] px-4 text-sm font-semibold text-[#075C32]">{t("retry")}</button>}<Link href="/admin/members/applications" className="block text-sm font-semibold text-[#075C32]">{fr ? "Retour aux demandes" : "Back to applications"}</Link></main>;
 
   const fields: Array<[string, string | null]> = [
     [fr ? "Prénom" : "First name", application.firstName],
