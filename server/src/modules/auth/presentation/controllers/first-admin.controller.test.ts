@@ -38,7 +38,6 @@ test("first admin setup works without a private key and closes after account cre
     assert.equal(saved.status, "ACTIVE");
     assert.equal(await bcrypt.compare(payload.password, saved.passwordHash), true);
     assert.equal((await send(payload)).status, 409);
-    assert.equal((await send(payload)).status, 409);
   } finally {
     server.close();
   }
