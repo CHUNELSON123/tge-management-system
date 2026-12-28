@@ -29,4 +29,4 @@ EXPOSE 4000
 
 # Apply committed database migrations before serving API traffic.
 # If migration deployment fails, do not start the API.
-CMD ["sh", "-c", "npm run db:migrate:deploy --prefix database && (cd server && npm exec -- tsx scripts/seed-roles.ts) && npm start --prefix server"]
+CMD ["sh", "-c", "npm run db:migrate:deploy --prefix database && npm start --prefix server"]
