@@ -16,13 +16,13 @@ export class RegisterAdminMemberUseCase {
   ) {}
 
   async execute(input: AdminDirectMemberInput, actorUserId: string): Promise<AdminMemberOnboardingRecord & { invitationSent: boolean }> {
-    const activationBaseUrl = process.env.ACTIVATION_URL;
-    if (!activationBaseUrl) throw new Error("ACTIVATION_URL is not configured.");
-    const activationUrl = new URL(activationBaseUrl);
     const email = input.email.trim().toLowerCase();
     const passwordHash = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
     const member = await this.repository.directRegister({ ...input, email }, actorUserId, passwordHash);
     try {
+      const activationBaseUrl = process.env.ACTIVATION_URL;
+      if (!activationBaseUrl) throw new Error("ACTIVATION_URL is not configured.");
+      const activationUrl = new URL(activationBaseUrl);
       const activation = await this.createActivationToken.execute(member.userId);
       activationUrl.searchParams.set("token", activation.token);
       await this.emailService.sendEmail({
