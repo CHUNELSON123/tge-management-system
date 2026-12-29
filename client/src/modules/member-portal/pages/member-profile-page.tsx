@@ -1,21 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Award, BriefcaseBusiness, CalendarDays, Camera, CircleUserRound, Clock3, Mail, MapPin, Pencil, Phone, Save, ShieldCheck, UserRound, X } from "lucide-react";
+import { Award, BriefcaseBusiness, CalendarDays, Camera, Mail, MapPin, Pencil, Phone, Save, UserRound, X } from "lucide-react";
 import { useLanguage } from "@/modules/i18n/language-provider";
 import { MemberProfileRequestError, memberProfileService, type MemberProfile, type MemberProfileUpdate } from "../services/member-profile.service";
+import { MemberProfessionalDetails } from "../components/member-professional-details";
 
-type ProfileSection = "personal" | "professional" | "business" | "account";
-type EditableProfile = Pick<MemberProfileUpdate, "firstName" | "lastName" | "phone" | "location" | "dateOfBirth" | "gender" | "nationality" | "preferredLanguage" | "timezone" | "bio">;
+type ProfileSection = "personal" | "professional" | "business";
+type EditableProfile = MemberProfileUpdate;
 
 const sections: Array<{ id: ProfileSection; key: "profilePersonalInformation" | "profileProfessionalDetails" | "profileBusinessInformation" | "profileAccountSettings" }> = [
   { id: "personal", key: "profilePersonalInformation" },
   { id: "professional", key: "profileProfessionalDetails" },
   { id: "business", key: "profileBusinessInformation" },
-  { id: "account", key: "profileAccountSettings" },
 ];
 
 function asEditableProfile(profile: MemberProfile): EditableProfile {
@@ -30,6 +29,7 @@ function asEditableProfile(profile: MemberProfile): EditableProfile {
     preferredLanguage: profile.preferredLanguage,
     timezone: profile.timezone,
     bio: profile.bio,
+    ...profile.professional,
   };
 }
 
@@ -117,7 +117,6 @@ export function MemberProfilePage() {
   function beginEditing() {
     if (!profile) return;
     setDraft(asEditableProfile(profile));
-    setSection("personal");
     setEditing(true);
     setSaved(false);
     setError("");
@@ -264,7 +263,7 @@ export function MemberProfilePage() {
 
         <div className="mt-5 overflow-x-auto border-b border-[#E3EAE5]">
           <div role="tablist" aria-label={t("profileSections")} className="flex min-w-max gap-2">
-            {sections.map(({ id, key }) => <button key={id} type="button" role="tab" id={`profile-tab-${id}`} aria-selected={section === id} aria-controls="profile-tab-panel" disabled={editing && id !== "personal"} onClick={() => setSection(id)} className={`min-h-11 border-b-2 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#147E4A] disabled:cursor-not-allowed disabled:opacity-50 ${section === id ? "border-[#087340] text-[#075C32]" : "border-transparent text-[#39443D] hover:text-[#075C32]"}`}>{t(key)}</button>)}
+            {sections.map(({ id, key }) => <button key={id} type="button" role="tab" id={`profile-tab-${id}`} aria-selected={section === id} aria-controls="profile-tab-panel" disabled={editing && id === "business"} onClick={() => setSection(id)} className={`min-h-11 border-b-2 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#147E4A] disabled:cursor-not-allowed disabled:opacity-50 ${section === id ? "border-[#087340] text-[#075C32]" : "border-transparent text-[#39443D] hover:text-[#075C32]"}`}>{t(key)}</button>)}
           </div>
         </div>
 
@@ -307,15 +306,6 @@ export function MemberProfilePage() {
             </div>
 
             <aside className="space-y-4">
-              <section className="rounded-xl border border-[#E6ECE8] p-4 sm:p-5" aria-labelledby="profile-quick-actions-heading">
-                <h2 id="profile-quick-actions-heading" className="font-bold text-[#17211B]">{t("profileQuickActions")}</h2>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={beginEditing} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[#E4E9E5] text-xs font-semibold text-[#075C32] hover:bg-[#F5F9F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]"><UserRound aria-hidden="true" size={19} />{t("profileUpdateProfile")}</button>
-                  <Link href="/change-password" className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[#E4E9E5] text-xs font-semibold text-[#075C32] hover:bg-[#F5F9F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147E4A]"><ShieldCheck aria-hidden="true" size={19} />{t("changePassword")}</Link>
-                  <button type="button" disabled className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[#E4E9E5] text-xs font-semibold text-[#819087] disabled:cursor-not-allowed"><CircleUserRound aria-hidden="true" size={19} />{t("profileManageNotifications")}</button>
-                  <button type="button" disabled className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[#E4E9E5] text-xs font-semibold text-[#819087] disabled:cursor-not-allowed"><ShieldCheck aria-hidden="true" size={19} />{t("profilePrivacySettings")}</button>
-                </div>
-              </section>
               <section className="rounded-xl border border-[#E6ECE8] bg-[#F7FAF8] p-4 sm:p-5" aria-labelledby="profile-contact-heading">
                 <h2 id="profile-contact-heading" className="font-bold text-[#17211B]">{t("profileContactInformation")}</h2>
                 <p className="mt-3 flex items-center gap-2 break-all text-sm text-[#39443D]"><Mail aria-hidden="true" size={16} className="shrink-0 text-[#087340]" />{profile.email}</p>
@@ -325,13 +315,10 @@ export function MemberProfilePage() {
             </aside>
           </form>}
 
-          {section === "business" ? <section className="rounded-xl border border-[#E6ECE8] bg-white p-5 sm:p-6" aria-labelledby="profile-business-heading">
+          {section === "professional" && draft ? <MemberProfessionalDetails profile={profile} draft={draft} editing={editing} onChange={(key, value) => change(key, value as never)} onSubmit={saveProfile} /> : section === "business" ? <section className="rounded-xl border border-[#E6ECE8] bg-white p-5 sm:p-6" aria-labelledby="profile-business-heading">
             <div className="flex items-center gap-3 text-[#087340]"><BriefcaseBusiness aria-hidden="true" size={22} /><h2 id="profile-business-heading" className="font-bold text-[#17211B]">{t("profileBusinessInformation")}</h2></div>
             {profile.businesses.length === 0 ? <p className="mt-3 text-sm leading-6 text-[#59645D]">{t("profileNoBusinesses")}</p> : <ul className="mt-4 divide-y divide-[#E8ECE9]">{profile.businesses.map((business) => <li key={business.id} className="py-4 first:pt-0 last:pb-0"><h3 className="font-semibold text-[#17211B]">{business.name}</h3>{business.description && <p className="mt-1 text-sm leading-6 text-[#59645D]">{business.description}</p>}<dl className="mt-3 grid gap-2 text-sm text-[#39443D] sm:grid-cols-2">{business.websiteUrl && <div><dt className="text-xs text-[#68736C]">{t("profileWebsite")}</dt><dd className="break-all">{business.websiteUrl}</dd></div>}{business.email && <div><dt className="text-xs text-[#68736C]">{t("profileEmail")}</dt><dd className="break-all">{business.email}</dd></div>}{business.phone && <div><dt className="text-xs text-[#68736C]">{t("profilePhone")}</dt><dd>{business.phone}</dd></div>}{business.address && <div className="flex items-start gap-1"><MapPin aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-[#087340]" /><dd>{business.address}</dd></div>}</dl></li>)}</ul>}
-          </section> : section !== "personal" && <section className="rounded-xl border border-[#E6ECE8] bg-white p-5 sm:p-6" aria-live="polite">
-            <div className="flex items-center gap-3 text-[#087340]">{section === "professional" ? <UserRound aria-hidden="true" size={22} /> : <Clock3 aria-hidden="true" size={22} />}<h2 className="font-bold text-[#17211B]">{t(sections.find((item) => item.id === section)!.key)}</h2></div>
-            <p className="mt-3 text-sm leading-6 text-[#59645D]">{section === "professional" ? t("profileProfessionalUnavailable") : t("profileAccountUnavailable")}</p>
-          </section>}
+          </section> : null}
         </div>
       </>}
     </section>
