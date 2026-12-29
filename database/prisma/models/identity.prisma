@@ -212,7 +212,7 @@ model MemberProfessionalProfile {
   id                  String   @id @default(uuid()) @db.Uuid
   memberId            String   @unique @map("member_id") @db.Uuid
   professionalTitle   String?  @map("professional_title") @db.VarChar(150)
-  organisation        String?  @db.VarChar(200)
+  organization        String?  @db.VarChar(200)
   industry            String?  @db.VarChar(150)
   yearsExperience     Int?     @map("years_experience")
   skills              String[] @default([])
