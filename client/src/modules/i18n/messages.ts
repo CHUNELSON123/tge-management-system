@@ -161,6 +161,7 @@ export const messages = {
     profileStatusPending: "Pending",
     profileStatusSuspended: "Suspended",
     profileUnavailable: "Unavailable",
+    profileProfessionalUnavailable: "Professional details are not available for this member yet.",
     profileNotProvided: "Not provided",
     profilePhotoUnavailable: "No profile photo is available",
     profilePhotoChange: "Change profile photo",
