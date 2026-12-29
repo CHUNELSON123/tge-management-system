@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Award, BookOpen, CalendarDays, Clock3, MapPin, Megaphone, Pencil, UsersRound } from "lucide-react";
+import { BookOpen, CalendarDays, Clock3, MapPin, Megaphone, Pencil, UsersRound } from "lucide-react";
 import { useLanguage } from "@/modules/i18n/language-provider";
 import {
   memberDashboardService,
@@ -24,7 +24,7 @@ function formatDateTime(value: string, locale: string, timezone?: string | null)
 }
 
 function excerpt(value: string, maxLength = 150) {
-  const normalized = value.replace(/\s+/g, " ").trim();
+  const normalized = value.replace(/\\s+/g, " ").trim();
   return normalized.length > maxLength ? `${normalized.slice(0, maxLength).trimEnd()}…` : normalized;
 }
 
@@ -74,7 +74,6 @@ export function MemberDashboardPage() {
     { key: "dashboardEnrolledProgrammes", value: dashboard.summary.enrolledProgrammes, icon: BookOpen, color: "green" as const },
     { key: "dashboardUpcomingEvents", value: dashboard.summary.upcomingEvents, icon: CalendarDays, color: "blue" as const },
     { key: "dashboardMentorshipSessions", value: dashboard.summary.upcomingMentorshipSessions, icon: UsersRound, color: "purple" as const },
-    { key: "dashboardCertificates", value: dashboard.summary.certificatesEarned, icon: Award, color: "amber" as const },
   ] : [];
 
   return (
@@ -100,8 +99,8 @@ export function MemberDashboardPage() {
       )}
 
       {loading && !dashboard && (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("loading")}>
-          {[0, 1, 2, 3].map((item) => <div key={item} className="h-36 animate-pulse rounded-xl bg-[#F1F5F2]" />)}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={t("loading")}>
+          {[0, 1, 2].map((item) => <div key={item} className="h-36 animate-pulse rounded-xl bg-[#F1F5F2]" />)}
         </div>
       )}
 
@@ -120,13 +119,12 @@ export function MemberDashboardPage() {
 
       {dashboard && (
         <>
-          <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("dashboardSummary")}>
+          <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t("dashboardSummary")}>
             {summaryCards.map(({ key, value, icon: Icon, color }) => {
               const colors = {
                 green: "bg-[#F1F7F3] text-[#087340]",
                 blue: "bg-[#F0F5FA] text-[#1264A3]",
                 purple: "bg-[#F5F1F8] text-[#63429B]",
-                amber: "bg-[#FCF7EA] text-[#B77700]",
               };
               return (
                 <article key={key} className={`min-h-36 rounded-xl p-4 sm:p-5 ${colors[color]}`}>
@@ -134,7 +132,7 @@ export function MemberDashboardPage() {
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/80">
                       <Icon aria-hidden="true" size={23} />
                     </span>
-                    <h2 className="text-sm font-semibold leading-5 text-[#17211B]">{t(key as "dashboardEnrolledProgrammes" | "dashboardUpcomingEvents" | "dashboardMentorshipSessions" | "dashboardCertificates")}</h2>
+                    <h2 className="text-sm font-semibold leading-5 text-[#17211B]">{t(key as "dashboardEnrolledProgrammes" | "dashboardUpcomingEvents" | "dashboardMentorshipSessions")}</h2>
                   </div>
                   <p className="mt-3 text-3xl font-bold text-[#111B16]">{value === null ? <span className="text-base">{t("dashboardUnavailable")}</span> : value}</p>
                 </article>
