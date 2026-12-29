@@ -27,6 +27,16 @@ const memberProfileUpdateSchema = z.object({
   preferredLanguage: z.enum(["en", "fr"]).nullable().optional(),
   timezone: optionalText(100),
   bio: optionalText(250),
+  professionalTitle: optionalText(150),
+  organization: optionalText(200),
+  industry: optionalText(150),
+  yearsExperience: z.number().int().min(0).max(70).nullable().optional(),
+  skills: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+  entrepreneurialStage: z.enum(["ideation", "pre_startup", "startup", "growing"]).nullable().optional(),
+  projectSummary: optionalText(3000),
+  supportNeeds: optionalText(2000),
+  websiteUrl: z.string().trim().url().max(1000).refine((value) => ["https:", "http:"].includes(new URL(value).protocol)).nullable().optional(),
+  socialLinks: z.array(z.object({ platform: z.string().trim().min(1).max(50), url: z.string().trim().url().max(1000).refine((value) => ["https:", "http:"].includes(new URL(value).protocol)) }).strict()).max(8).optional(),
 }).strict().refine((input) => Object.keys(input).length > 0);
 
 const allowedProfilePhotoTypes = ["image/jpeg", "image/png"] as const;

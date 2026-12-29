@@ -15,6 +15,7 @@ const profileFields = {
   bio: true,
   memberProfile: {
     select: {
+      professionalProfile: { select: { professionalTitle: true, organization: true, industry: true, yearsExperience: true, skills: true, entrepreneurialStage: true, projectSummary: true, supportNeeds: true, websiteUrl: true, socialLinks: true } },
       membershipNo: true,
       joinedAt: true,
       membershipStatus: true,
@@ -40,6 +41,7 @@ function toMemberProfile(user: {
   timezone: string | null;
   bio: string | null;
   memberProfile: {
+    professionalProfile: { professionalTitle: string | null; organization: string | null; industry: string | null; yearsExperience: number | null; skills: string[]; entrepreneurialStage: string | null; projectSummary: string | null; supportNeeds: string | null; websiteUrl: string | null; socialLinks: unknown } | null;
     membershipNo: string | null;
     joinedAt: Date | null;
     membershipStatus: string;
@@ -58,6 +60,18 @@ function toMemberProfile(user: {
     preferredLanguage: user.preferredLanguage,
     timezone: user.timezone,
     bio: user.bio,
+    professional: {
+      professionalTitle: user.memberProfile?.professionalProfile?.professionalTitle ?? null,
+      organization: user.memberProfile?.professionalProfile?.organization ?? null,
+      industry: user.memberProfile?.professionalProfile?.industry ?? null,
+      yearsExperience: user.memberProfile?.professionalProfile?.yearsExperience ?? null,
+      skills: user.memberProfile?.professionalProfile?.skills ?? [],
+      entrepreneurialStage: user.memberProfile?.professionalProfile?.entrepreneurialStage ?? null,
+      projectSummary: user.memberProfile?.professionalProfile?.projectSummary ?? null,
+      supportNeeds: user.memberProfile?.professionalProfile?.supportNeeds ?? null,
+      websiteUrl: user.memberProfile?.professionalProfile?.websiteUrl ?? null,
+      socialLinks: Array.isArray(user.memberProfile?.professionalProfile?.socialLinks) ? user.memberProfile.professionalProfile.socialLinks as Array<{ platform: string; url: string }> : [],
+    },
     businesses: user.memberProfile?.businesses ?? [],
     membership: user.memberProfile ? {
       membershipNumber: user.memberProfile.membershipNo,
@@ -97,6 +111,18 @@ export class PrismaMemberProfileRepository implements MemberProfileRepository {
     return this.database.$transaction(async (transaction) => {
       const current = await transaction.user.findUnique({ where: { id: userId }, select: { memberProfile: { select: { id: true } } } });
       if (!current?.memberProfile) return null;
+      const professionalData = Object.fromEntries(Object.entries({
+        professionalTitle: input.professionalTitle, organization: input.organization, industry: input.industry, yearsExperience: input.yearsExperience,
+        skills: input.skills, entrepreneurialStage: input.entrepreneurialStage, projectSummary: input.projectSummary, supportNeeds: input.supportNeeds,
+        websiteUrl: input.websiteUrl, socialLinks: input.socialLinks,
+      }).filter(([, value]) => value !== undefined));
+      if (Object.keys(professionalData).length) {
+        await transaction.memberProfessionalProfile.upsert({
+          where: { memberId: current.memberProfile.id },
+          create: { memberId: current.memberProfile.id, ...professionalData },
+          update: professionalData,
+        });
+      }
       const updated = await transaction.user.update({ where: { id: userId }, data, select: profileFields });
       await transaction.auditLog.create({
         data: { actorUserId: userId, action: "MEMBER_PROFILE_UPDATED", entityType: "User", entityId: userId },
