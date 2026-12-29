@@ -28,7 +28,7 @@ const memberProfileUpdateSchema = z.object({
   timezone: optionalText(100),
   bio: optionalText(250),
   professionalTitle: optionalText(150),
-  organisation: optionalText(200),
+  organization: optionalText(200),
   industry: optionalText(150),
   yearsExperience: z.number().int().min(0).max(70).nullable().optional(),
   skills: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
