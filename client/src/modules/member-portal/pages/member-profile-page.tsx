@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Award, BriefcaseBusiness, CalendarDays, Camera, Mail, MapPin, Pencil, Phone, Save, UserRound, X } from "lucide-react";
+import { Award, BriefcaseBusiness, CalendarDays, Camera, Mail, MapPin, Pencil, Phone, Save, X } from "lucide-react";
 import { useLanguage } from "@/modules/i18n/language-provider";
 import { MemberProfileRequestError, memberProfileService, type MemberProfile, type MemberProfileUpdate } from "../services/member-profile.service";
 import { MemberProfessionalDetails } from "../components/member-professional-details";
