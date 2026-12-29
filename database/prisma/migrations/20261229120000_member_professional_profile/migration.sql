@@ -2,7 +2,7 @@ CREATE TABLE "member_professional_profiles" (
     "id" UUID NOT NULL,
     "member_id" UUID NOT NULL,
     "professional_title" VARCHAR(150),
-    "organisation" VARCHAR(200),
+    "organization" VARCHAR(200),
     "industry" VARCHAR(150),
     "years_experience" INTEGER,
     "skills" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
