@@ -15,7 +15,7 @@ const profileFields = {
   bio: true,
   memberProfile: {
     select: {
-      professionalProfile: { select: { professionalTitle: true, organisation: true, industry: true, yearsExperience: true, skills: true, entrepreneurialStage: true, projectSummary: true, supportNeeds: true, websiteUrl: true, socialLinks: true } },
+      professionalProfile: { select: { professionalTitle: true, organization: true, industry: true, yearsExperience: true, skills: true, entrepreneurialStage: true, projectSummary: true, supportNeeds: true, websiteUrl: true, socialLinks: true } },
       membershipNo: true,
       joinedAt: true,
       membershipStatus: true,
@@ -41,7 +41,7 @@ function toMemberProfile(user: {
   timezone: string | null;
   bio: string | null;
   memberProfile: {
-    professionalProfile: { professionalTitle: string | null; organisation: string | null; industry: string | null; yearsExperience: number | null; skills: string[]; entrepreneurialStage: string | null; projectSummary: string | null; supportNeeds: string | null; websiteUrl: string | null; socialLinks: unknown } | null;
+    professionalProfile: { professionalTitle: string | null; organization: string | null; industry: string | null; yearsExperience: number | null; skills: string[]; entrepreneurialStage: string | null; projectSummary: string | null; supportNeeds: string | null; websiteUrl: string | null; socialLinks: unknown } | null;
     membershipNo: string | null;
     joinedAt: Date | null;
     membershipStatus: string;
@@ -62,7 +62,7 @@ function toMemberProfile(user: {
     bio: user.bio,
     professional: {
       professionalTitle: user.memberProfile?.professionalProfile?.professionalTitle ?? null,
-      organisation: user.memberProfile?.professionalProfile?.organisation ?? null,
+      organization: user.memberProfile?.professionalProfile?.organization ?? null,
       industry: user.memberProfile?.professionalProfile?.industry ?? null,
       yearsExperience: user.memberProfile?.professionalProfile?.yearsExperience ?? null,
       skills: user.memberProfile?.professionalProfile?.skills ?? [],
@@ -112,7 +112,7 @@ export class PrismaMemberProfileRepository implements MemberProfileRepository {
       const current = await transaction.user.findUnique({ where: { id: userId }, select: { memberProfile: { select: { id: true } } } });
       if (!current?.memberProfile) return null;
       const professionalData = Object.fromEntries(Object.entries({
-        professionalTitle: input.professionalTitle, organisation: input.organisation, industry: input.industry, yearsExperience: input.yearsExperience,
+        professionalTitle: input.professionalTitle, organization: input.organization, industry: input.industry, yearsExperience: input.yearsExperience,
         skills: input.skills, entrepreneurialStage: input.entrepreneurialStage, projectSummary: input.projectSummary, supportNeeds: input.supportNeeds,
         websiteUrl: input.websiteUrl, socialLinks: input.socialLinks,
       }).filter(([, value]) => value !== undefined));
