@@ -32,7 +32,7 @@ export function MemberProfessionalDetails({ profile, draft, editing, onChange, o
     <div><h2 className="font-bold text-[#17211B]">{t("profileProfessionalDetails")}</h2><p className="mt-1 text-sm text-[#59645D]">{t("profileProfessionalIntro")}</p></div>
     {editing ? <div className="mt-5 grid gap-4 sm:grid-cols-2">
       <label className={labelClass}>{t("profileProfessionalTitle")}<input maxLength={150} value={draft.professionalTitle ?? ""} onChange={(event) => onChange("professionalTitle", event.target.value || null)} className={inputClass} /></label>
-      <label className={labelClass}>{t("profileOrganisation")}<input maxLength={200} value={draft.organization ?? ""} onChange={(event) => onChange("organization", event.target.value || null)} className={inputClass} /></label>
+      <label className={labelClass}>{t("profileOrganization")}<input maxLength={200} value={draft.organization ?? ""} onChange={(event) => onChange("organization", event.target.value || null)} className={inputClass} /></label>
       <label className={labelClass}>{t("profileIndustry")}<input maxLength={150} value={draft.industry ?? ""} onChange={(event) => onChange("industry", event.target.value || null)} className={inputClass} /></label>
       <label className={labelClass}>{t("profileYearsExperience")}<input type="number" min={0} max={70} value={draft.yearsExperience ?? ""} onChange={(event) => onChange("yearsExperience", event.target.value === "" ? null : Number(event.target.value))} className={inputClass} /></label>
       <label className={labelClass + " sm:col-span-2"}>{t("profileSkills")}<input maxLength={1000} value={(draft.skills ?? []).join(", ")} onChange={(event) => onChange("skills", event.target.value.split(",").map((skill) => skill.trim()).filter(Boolean).slice(0, 30))} placeholder={t("profileSkillsPlaceholder")} className={inputClass} /><span className="mt-1 block font-normal text-[#68736C]">{t("profileSkillsHelp")}</span></label>
@@ -44,7 +44,7 @@ export function MemberProfessionalDetails({ profile, draft, editing, onChange, o
       <p className="text-xs font-normal text-[#68736C] sm:col-span-2">{t("profileProfessionalPrivateNote")}</p>
     </div> : <dl className="mt-5 grid gap-5 sm:grid-cols-2">
       <div><dt className="text-xs font-medium text-[#075C32]">{t("profileProfessionalTitle")}</dt><dd className="mt-1 text-sm text-[#17211B]">{professional.professionalTitle || t("profileNotProvided")}</dd></div>
-      <div><dt className="text-xs font-medium text-[#075C32]">{t("profileOrganisation")}</dt><dd className="mt-1 text-sm text-[#17211B]">{professional.organization || t("profileNotProvided")}</dd></div>
+      <div><dt className="text-xs font-medium text-[#075C32]">{t("profileOrganization")}</dt><dd className="mt-1 text-sm text-[#17211B]">{professional.organization || t("profileNotProvided")}</dd></div>
       <div><dt className="text-xs font-medium text-[#075C32]">{t("profileIndustry")}</dt><dd className="mt-1 text-sm text-[#17211B]">{professional.industry || t("profileNotProvided")}</dd></div>
       <div><dt className="text-xs font-medium text-[#075C32]">{t("profileYearsExperience")}</dt><dd className="mt-1 text-sm text-[#17211B]">{professional.yearsExperience ?? t("profileNotProvided")}</dd></div>
       <div className="sm:col-span-2"><dt className="text-xs font-medium text-[#075C32]">{t("profileSkills")}</dt><dd className="mt-1 text-sm text-[#17211B]">{professional.skills.join(", ") || t("profileNotProvided")}</dd></div>
