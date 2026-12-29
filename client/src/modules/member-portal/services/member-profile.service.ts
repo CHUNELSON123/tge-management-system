@@ -1,3 +1,11 @@
+export interface MemberSocialLink { platform: string; url: string; }
+
+export interface MemberProfessionalProfile {
+  professionalTitle: string | null; organisation: string | null; industry: string | null; yearsExperience: number | null;
+  skills: string[]; entrepreneurialStage: string | null; projectSummary: string | null; supportNeeds: string | null;
+  websiteUrl: string | null; socialLinks: MemberSocialLink[];
+}
+
 export interface MemberProfile {
   firstName: string;
   lastName: string;
@@ -10,6 +18,7 @@ export interface MemberProfile {
   preferredLanguage: string | null;
   timezone: string | null;
   bio: string | null;
+  professional: MemberProfessionalProfile;
   businesses: Array<{ id: string; name: string; description: string | null; websiteUrl: string | null; email: string | null; phone: string | null; address: string | null }>;
   membership: {
     membershipNumber: string | null;
@@ -25,7 +34,7 @@ export class MemberProfileRequestError extends Error {
   }
 }
 
-export type MemberProfileUpdate = Partial<Pick<MemberProfile, "firstName" | "lastName" | "phone" | "location" | "dateOfBirth" | "gender" | "nationality" | "preferredLanguage" | "timezone" | "bio">>;
+export type MemberProfileUpdate = Partial<Pick<MemberProfile, "firstName" | "lastName" | "phone" | "location" | "dateOfBirth" | "gender" | "nationality" | "preferredLanguage" | "timezone" | "bio">> & Partial<MemberProfessionalProfile>;
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
