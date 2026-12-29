@@ -255,7 +255,9 @@ export class PrismaAdminMembersRepository implements AdminMembersRepository {
         preferredLanguage: input.preferredLanguage ?? null, timezone: input.timezone ?? null, bio: input.bio ?? null,
         status: "PENDING_ACTIVATION",
       }, select: { id: true, firstName: true, lastName: true, email: true } });
-      const membershipNo = await nextMembershipNumber(transaction);\n      await transaction.member.create({ data: { userId: user.id, membershipNo, membershipStatus: "active", joinedAt: new Date() } });
+      const sequenceRows = await transaction.$queryRaw<Array<{ value: bigint }>>`SELECT nextval('member_membership_no_seq') AS value`;
+      const membershipNo = `TGE-${String(sequenceRows[0].value).padStart(6, "0")}`;
+      await transaction.member.create({ data: { userId: user.id, membershipNo, membershipStatus: "active", joinedAt: new Date() } });
       await transaction.auditLog.create({ data: {
         actorUserId, action: "ADMIN_MEMBER_DIRECTLY_REGISTERED", entityType: "Member", entityId: user.id,
         details: { accountStatus: "PENDING_ACTIVATION", membershipStatus: "active" },
@@ -279,7 +281,9 @@ export class PrismaAdminMembersRepository implements AdminMembersRepository {
         firstName: application.applicantFirstName, lastName: application.applicantLastName,
         phone: application.applicantPhone, location: application.applicantLocation, dateOfBirth: application.applicantDateOfBirth, gender: application.applicantGender, nationality: application.applicantNationality, preferredLanguage: application.applicantPreferredLanguage, timezone: application.applicantTimezone, bio: application.applicantBio, status: "PENDING_ACTIVATION",
       }, select: { id: true, firstName: true, lastName: true, email: true } });
-      const membershipNo = await nextMembershipNumber(transaction);\n      await transaction.member.create({ data: { userId: user.id, membershipNo, membershipStatus: "active", joinedAt: new Date() } });
+      const sequenceRows = await transaction.$queryRaw<Array<{ value: bigint }>>`SELECT nextval('member_membership_no_seq') AS value`;
+      const membershipNo = `TGE-${String(sequenceRows[0].value).padStart(6, "0")}`;
+      await transaction.member.create({ data: { userId: user.id, membershipNo, membershipStatus: "active", joinedAt: new Date() } });
       const reviewedAt = new Date();
       const decision = await transaction.membershipApplication.updateMany({
         where: { id: application.id, status: "PENDING" },
