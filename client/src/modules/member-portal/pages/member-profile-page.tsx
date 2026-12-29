@@ -11,7 +11,7 @@ import { MemberProfessionalDetails } from "../components/member-professional-det
 type ProfileSection = "personal" | "professional" | "business";
 type EditableProfile = MemberProfileUpdate;
 
-const sections: Array<{ id: ProfileSection; key: "profilePersonalInformation" | "profileProfessionalDetails" | "profileBusinessInformation" | "profileAccountSettings" }> = [
+const sections: Array<{ id: ProfileSection; key: "profilePersonalInformation" | "profileProfessionalDetails" | "profileBusinessInformation" }> = [
   { id: "personal", key: "profilePersonalInformation" },
   { id: "professional", key: "profileProfessionalDetails" },
   { id: "business", key: "profileBusinessInformation" },
@@ -117,6 +117,7 @@ export function MemberProfilePage() {
   function beginEditing() {
     if (!profile) return;
     setDraft(asEditableProfile(profile));
+    if (section === "business") setSection("personal");
     setEditing(true);
     setSaved(false);
     setError("");
