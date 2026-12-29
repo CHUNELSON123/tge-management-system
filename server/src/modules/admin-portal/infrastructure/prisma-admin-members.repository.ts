@@ -13,11 +13,6 @@ import type {
   AdminDirectMemberInput,
 } from "../domain/admin-members.repository.js";
 
-async function nextMembershipNumber(transaction: any): Promise<string> {
-  const rows = await transaction.$queryRaw<Array<{ value: bigint }>>`SELECT nextval('member_membership_no_seq') AS value`;
-  return `TGE-${String(rows[0].value).padStart(6, "0")}`;
-}
-
 function makeWhere(filter: AdminMembersFilter) {
   const search = filter.search?.trim();
   return {
