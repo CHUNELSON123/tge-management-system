@@ -1,7 +1,7 @@
 export interface MemberSocialLink { platform: string; url: string; }
 
 export interface MemberProfessionalProfile {
-  professionalTitle: string | null; organisation: string | null; industry: string | null; yearsExperience: number | null;
+  professionalTitle: string | null; organization: string | null; industry: string | null; yearsExperience: number | null;
   skills: string[]; entrepreneurialStage: string | null; projectSummary: string | null; supportNeeds: string | null;
   websiteUrl: string | null; socialLinks: MemberSocialLink[];
 }
