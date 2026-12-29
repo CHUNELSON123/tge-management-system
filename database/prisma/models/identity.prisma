@@ -168,6 +168,7 @@ model Member {
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user                User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professionalProfile MemberProfessionalProfile?
   enrollments         Enrollment[]
   eventRegistrations  EventRegistration[]
   mentorAssignments   MentorAssignment[]
@@ -205,4 +206,25 @@ model Mentor {
   assignments MentorAssignment[]
 
   @@map("mentors")
+}
+
+model MemberProfessionalProfile {
+  id                  String   @id @default(uuid()) @db.Uuid
+  memberId            String   @unique @map("member_id") @db.Uuid
+  professionalTitle   String?  @map("professional_title") @db.VarChar(150)
+  organisation        String?  @db.VarChar(200)
+  industry            String?  @db.VarChar(150)
+  yearsExperience     Int?     @map("years_experience")
+  skills              String[] @default([])
+  entrepreneurialStage String? @map("entrepreneurial_stage") @db.VarChar(50)
+  projectSummary      String?  @map("project_summary") @db.Text
+  supportNeeds        String?  @map("support_needs") @db.Text
+  websiteUrl          String?  @map("website_url") @db.VarChar(1000)
+  socialLinks         Json     @default("[]") @map("social_links")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("member_professional_profiles")
 }
