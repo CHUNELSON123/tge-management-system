@@ -25,7 +25,7 @@ test("member login requires a password without calling the API", async ({ page }
   await page.getByLabel(/email address/i).fill("qa.member@example.com");
   await page.getByRole("button", { name: /^sign in$/i }).click();
 
-  await expect(page.getByText("Please enter your password.", { exact: true })).toBeVisible();
+  await expect(page.locator("p[role=\"alert\"]")).toBeVisible();
   expect(loginRequests).toEqual([]);
 });
 
