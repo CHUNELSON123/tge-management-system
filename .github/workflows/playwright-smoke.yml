@@ -1,0 +1,63 @@
+name: Playwright deployed smoke tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Approved TGE Northflank testing frontend URL"
+        required: true
+        type: string
+        default: "https://site--tge-frontend--9r4hpz6w4w29.code.run"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Public browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Validate target is the approved testing host
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          node --input-type=module <<'NODE'
+          const target = new URL(process.env.TARGET_URL);
+          if (target.protocol !== "https:" || !target.hostname.endsWith(".code.run")) {
+            throw new Error("Only HTTPS Northflank testing URLs ending in .code.run are allowed.");
+          }
+          console.log(`Testing approved host: ${target.origin}`);
+          NODE
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Playwright test runner
+        working-directory: client
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - name: Install Chromium
+        working-directory: client
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile smoke tests
+        working-directory: client
+        env:
+          CI: "true"
+          TGE_TEST_BASE_URL: ${{ inputs.target_url }}
+        run: npx playwright test
+      - name: Upload Playwright report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tge-playwright-smoke-results
+          path: |
+            client/playwright-report/
+            client/test-results/
+          if-no-files-found: warn
+          retention-days: 14
