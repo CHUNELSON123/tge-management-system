@@ -13,6 +13,7 @@ import { PrismaUserRepository } from "./infrastructure/repositories/prisma-user.
 import { JwtService } from "../../common/services/jwt.service.js";
 import { authenticate } from "../../common/middleware/authenticate.middleware.js";
 import { requirePermission } from "../../common/middleware/require-role.middleware.js";
+import { createAuthRouter } from "./presentation/controllers/auth.controller.js";
 
 test("seeded System Administrator, Mentor and Member accounts enforce server-side role permissions", async () => {
   dotenv.config({ path: resolve(process.cwd(), ".env") });
@@ -48,6 +49,7 @@ test("seeded System Administrator, Mentor and Member accounts enforce server-sid
 
   const app = express();
   app.use(express.json());
+  app.use("/auth", createAuthRouter(new LoginUseCase(new PrismaUserRepository(), new JwtService()), { sendEmail: async () => undefined } as never));
   app.get("/protected/users", authenticate, requirePermission("users.manage"), (_req, res) => res.status(200).json({ allowed: true }));
   app.get("/protected/roles", authenticate, requirePermission("roles.manage"), (_req, res) => res.status(200).json({ allowed: true }));
   app.get("/protected/mentorship", authenticate, requirePermission("mentorship.manage"), (_req, res) => res.status(200).json({ allowed: true }));
@@ -63,7 +65,7 @@ test("seeded System Administrator, Mentor and Member accounts enforce server-sid
   try {
     const tokens = new Map<string, string>();
     for (const { roleName, user } of accounts) {
-      const response = await fetch(`${base}/login`, {
+      const response = await fetch(`${base}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: user.email, password }),
@@ -101,7 +103,6 @@ test("seeded System Administrator, Mentor and Member accounts enforce server-sid
   } finally {
     server.close();
     const userIds = accounts.map(({ user }) => user.id);
-    await prisma.revokedAccessToken.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   }
