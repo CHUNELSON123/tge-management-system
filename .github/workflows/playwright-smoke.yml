@@ -1,11 +1,16 @@
 name: Playwright deployed smoke tests
 
 on:
+  push:
+    branches: [main]
+  schedule:
+    # Daily at 06:00 UTC (07:00 Cameroon time)
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       target_url:
         description: "Approved TGE Northflank testing frontend URL"
-        required: true
+        required: false
         type: string
         default: "https://site--tge-frontend--9r4hpz6w4w29.code.run"
 
@@ -24,7 +29,7 @@ jobs:
     steps:
       - name: Validate target is the approved testing host
         env:
-          TARGET_URL: ${{ inputs.target_url }}
+          TARGET_URL: ${{ inputs.target_url || 'https://site--tge-frontend--9r4hpz6w4w29.code.run' }}
         run: |
           node --input-type=module <<'NODE'
           const target = new URL(process.env.TARGET_URL);
@@ -49,7 +54,7 @@ jobs:
         working-directory: client
         env:
           CI: "true"
-          TGE_TEST_BASE_URL: ${{ inputs.target_url }}
+          TGE_TEST_BASE_URL: ${{ inputs.target_url || 'https://site--tge-frontend--9r4hpz6w4w29.code.run' }}
         run: npx playwright test
       - name: Upload Playwright report and traces
         if: always()
