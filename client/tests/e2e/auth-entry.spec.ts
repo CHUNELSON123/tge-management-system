@@ -11,7 +11,7 @@ test("member login rejects an invalid email without calling the API", async ({ p
   await page.getByLabel(/^password$/i).fill("not-a-real-password");
   await page.getByRole("button", { name: /^sign in$/i }).click();
 
-  await expect(page.getByRole("alert")).toContainText(/valid email address/i);
+  await expect(page.getByText("Please enter a valid email address.", { exact: true })).toBeVisible();
   expect(loginRequests).toEqual([]);
 });
 
@@ -22,10 +22,10 @@ test("member login requires a password without calling the API", async ({ page }
   });
 
   await page.goto("/login", { waitUntil: "domcontentloaded" });
-  await page.getByLabel(/email address/i).fill("qa.member@example.invalid");
+  await page.getByLabel(/email address/i).fill("qa.member@example.com");
   await page.getByRole("button", { name: /^sign in$/i }).click();
 
-  await expect(page.getByRole("alert")).toContainText(/enter your password/i);
+  await expect(page.getByText("Please enter your password.", { exact: true })).toBeVisible();
   expect(loginRequests).toEqual([]);
 });
 
