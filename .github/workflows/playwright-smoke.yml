@@ -19,7 +19,7 @@ concurrency:
 jobs:
   smoke:
     name: Public browser smoke tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Validate target is the approved testing host
