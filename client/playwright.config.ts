@@ -17,7 +17,7 @@ export default defineConfig({
   use: { baseURL: parsedBaseURL.origin, trace: "retain-on-failure", screenshot: "only-on-failure", video: "retain-on-failure", actionTimeout: 10_000, navigationTimeout: 30_000 },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "chromium-mobile", use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } },
+    { name: "chromium-mobile", use: { ...devices["iPhone 13"], browserName: "chromium" } },
   ],
   outputDir: "test-results",
 });
